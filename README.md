@@ -1,5 +1,11 @@
 # Tehnik-live · Біп 🤖
 
+[![Відкрити в Магазині Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=hrudkaav&repository=Tehnik-live&category=plugin)
+
+[![Реліз](https://img.shields.io/github/v/release/hrudkaav/Tehnik-live?label=реліз&color=orange)](https://github.com/hrudkaav/Tehnik-live/releases/latest)
+[![Ліцензія](https://img.shields.io/badge/ліцензія-CC%20BY--NC--SA%204.0-blue)](LICENSE)
+[![YouTube](https://img.shields.io/badge/YouTube-ТЕХНіКА-red?logo=youtube)](https://www.youtube.com/@TEXHiKA2024)
+
 Анімований робот **Біп** для Home Assistant від каналу **[ТЕХНіКА](https://www.youtube.com/@TEXHiKA2024)**.
 
 Біп живе у своєму будиночку в розрізі й реагує на твою енергосистему:
@@ -19,6 +25,10 @@
 ## Встановлення
 
 ### Через Магазин / HACS (рекомендовано)
+
+Найпростіше: натисни синю кнопку **«Open Marketplace repository on My»** вгорі сторінки. Вона відкриє Біпа просто у Магазині твого Home Assistant.
+
+Або вручну:
 
 1. Відкрий **Магазин** (HACS) → меню **⋮** → **Користувацькі репозиторії**.
 2. Встав адресу `https://github.com/hrudkaav/Tehnik-live`, тип **Dashboard** (Панель), натисни **Додати**.
