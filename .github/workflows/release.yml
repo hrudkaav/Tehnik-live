@@ -1,0 +1,41 @@
+name: Реліз
+
+on:
+  push:
+    branches: [main]
+    paths: ['dist/tehnik-live.js']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Версія з файлу картки
+        id: v
+        run: |
+          V=$(grep -oP "const VERSION = '\K[^']+" dist/tehnik-live.js)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "Версія: $V"
+
+      - name: Створити реліз, якщо його ще немає
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.v.outputs.version }}
+        run: |
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "Реліз v$V вже існує, пропускаю."
+            exit 0
+          fi
+          mkdir -p out pack
+          cp dist/tehnik-live.js out/tehnik-live.js
+          cp dist/tehnik-live.js "pack/Tehnik_live_v$V.js"
+          cp README.md pack/
+          (cd pack && zip -q "../out/Tehnik_live_v$V.zip" ./*)
+          gh release create "v$V" out/* \
+            --title "Tehnik-live · Біп v$V" \
+            --notes "Автоматичний реліз версії $V. Оновлення приходить у Магазин / HACS."
