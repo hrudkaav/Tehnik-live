@@ -5,13 +5,17 @@
  * Ліцензія: CC BY-NC-SA 4.0
  */
 (() => {
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const TAG = 'tehnik-live-card';
 const LS = 'tehnik-live:settings';
 const LSC = 'tehnik-live:sources';
 const YT = 'https://www.youtube.com/@TEXHiKA2024';
 const MONO = 'https://send.monobank.ua/jar/9TWGTUBwUd';
-const DEF = { leg: 24, size: 100, tcol: 'cyan', talk: true, roam: false, sleep: true, scenes: true, xmas: 'auto', pylko: true };
+const DEF = { leg: 24, size: 100, tcol: 'cyan', talk: true, roam: false, sleep: true, scenes: true, xmas: 'auto', pylko: true, pib: true, pibLeg: 22, pibSize: 94 };
+const PAL = {
+  bip: { limb: '#6d7f95', limb2: '#7d8ea3', foot: '#3d4a5c', foot2: '#46556a', claw: '#46556a', body: '#a9b8c9', top: '#c3d0dd', panel: '#1b2738', screen: '#0f1a26', eye: '#5ff3ff' },
+  pib: { limb: '#a38cc9', limb2: '#b59fd6', foot: '#ff6b9d', foot2: '#ff8fb5', claw: '#8f78b8', body: '#d6c8ee', top: '#e6dcf5', panel: '#2a2040', screen: '#1e1830', eye: '#ff9ccf', skirt: '#ff8fb5', skirt2: '#ff6b9d', bow: '#ff6b9d', bow2: '#ff3d84', lash: true },
+};
 const T_COL = { cyan: '#5ff3ff', amber: '#ffb52e' };
 const C = '#5ff3ff';
 const PRESETS = [['Коротун', 10, 92], ['Класика', 24, 100], ['Довгоногий', 40, 104]];
@@ -26,6 +30,7 @@ const PHR = [
   'Закон Ома — мій улюблений вірш', 'Фаза є, нуль є, настрій є!', 'Хто вимкнув мене з розетки? А, ніхто 😅',
   'Я на 100% з металу і на 200% з позитиву', 'Біп. Буп. Біп-буп-бі-ду-би-ду-бап 🎶'
 ];
+const PHR_PIB = ['Привіт! Я Піб 💜', 'Біп знову залишив викрутку на столі 🙄', 'Хочеш, я тобі намалюю сонечко? ☀️', 'Котик — мій найкращий друг 🐱', 'Біп-біп? Ні, Піб-піб! 💕', 'Я теж вмію рахувати кіловати!', 'Мій бантик заряджається від сонця 🎀'];
 const L = {
   shock: 'П-П-ПЕРЕНАПРУГА!!!', dizzy: 'Перезавантаження… 3%… 47%… 100%',
   dance: '100%! Біп-біп-біп! 🎶', on: 'Мережа зникла. Вмикаю ліхтар 🔦',
@@ -53,16 +58,17 @@ const SC = {
   bike: { spot: 'bike', st: 'bike', dur: 7000, say: ['Кручу педалі — роблю кіловати! 🚴', 'Велогенератор: 100 Вт чистої сили'] },
 };
 const FACE_OF = { shock: 'x', dizzy: 'bsod', dance: 'happy', sleep: 'sleepy', tired: 'tired', torch: 'alert', water: 'happy', fix: 'think',
-  drink: 'happy', read: 'think', squat: 'angry', sweep: 'normal', wave: 'love', stretch: 'yawn', sit: 'normal', kick: 'happy', flip: 'happy',
+  lie: 'sleepy', paint: 'happy', drink: 'happy', read: 'think', squat: 'angry', sweep: 'normal', wave: 'love', stretch: 'yawn', sit: 'normal', kick: 'happy', flip: 'happy',
   warn: 'alert', umb: 'happy', alert: 'alert', shiver: 'cold', climb: 'normal', shelter: 'alert', tv: 'wow', solder: 'think', bike: 'angry' };
 
 const loadS = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch (e) { return { ...DEF }; } };
 const saveS = (s) => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} };
 
 /* ---------- обличчя на екрані ---------- */
-function faceSVG(n, Y) {
+function faceSVG(n, Y, C = '#5ff3ff', lash = false) {
   const st = `stroke="${C}" stroke-width="1.8" fill="none" stroke-linecap="round"`;
-  const E = (x, y = 29, h = 8) => `<rect class="ey" x="${x}" y="${Y(y)}" width="6" height="${h}" rx="3" fill="${C}"/>`;
+  const LS = (x, y) => (lash ? (x < 50 ? `<path d="M${x} ${Y(y + 0.5)}l-2.4-2.4M${x + 2} ${Y(y - 0.3)}l-1-2.8" stroke="${C}" stroke-width="1.1" stroke-linecap="round"/>` : `<path d="M${x + 6} ${Y(y + 0.5)}l2.4-2.4M${x + 4} ${Y(y - 0.3)}l1-2.8" stroke="${C}" stroke-width="1.1" stroke-linecap="round"/>`) : '');
+  const E = (x, y = 29, h = 8) => `<rect class="ey" x="${x}" y="${Y(y)}" width="6" height="${h}" rx="3" fill="${C}"/>${LS(x, y)}`;
   const smile = `<path d="M45 ${Y(40)}q5 3 10 0" ${st} stroke-width="1.6"/>`;
   const heart = (x) => `<path class="beat" d="M${x} ${Y(37)}l-3.6-3.6a2.1 2.1 0 0 1 3.6-2.6a2.1 2.1 0 0 1 3.6 2.6z" fill="#ff6b9d"/>`;
   if (n.startsWith('info:')) {
@@ -91,31 +97,33 @@ function faceSVG(n, Y) {
 }
 
 /* ---------- Біп (SVG) ---------- */
-function bipSVG(Lg, tc, uid) {
+function bipSVG(Lg, tc, uid, kind = 'bip') {
+  const P = PAL[kind] || PAL.bip;
   const d = Lg - 24, Y = (n) => +(n - d).toFixed(1);
   return `<svg viewBox="0 ${-d} 100 ${140 + d}">
 <defs><filter id="g${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <ellipse class="shd" cx="50" cy="133" rx="24" ry="4" fill="#000" opacity=".3"/>
 <g class="all">
- <g class="arm arm-b" style="transform-origin:31.5px ${Y(62)}px"><rect x="28" y="${Y(60)}" width="7" height="24" rx="3.5" fill="#6d7f95"/><path d="M27 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="#46556a"/></g>
- <g class="leg leg-b" style="transform-origin:44.5px ${Y(97)}px"><rect x="41" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="#6d7f95"/><rect x="36" y="119" width="15" height="9" rx="4.5" fill="#3d4a5c"/></g>
- <g class="leg leg-f" style="transform-origin:55.5px ${Y(97)}px"><rect x="52" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="#7d8ea3"/><rect x="49" y="119" width="15" height="9" rx="4.5" fill="#46556a"/></g>
+ <g class="arm arm-b" style="transform-origin:31.5px ${Y(62)}px"><rect x="28" y="${Y(60)}" width="7" height="24" rx="3.5" fill="${P.limb}"/><path d="M27 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="${P.claw}"/></g>
+ <g class="leg leg-b" style="transform-origin:44.5px ${Y(97)}px"><rect x="41" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="${P.limb}"/><rect x="36" y="119" width="15" height="9" rx="4.5" fill="${P.foot}"/></g>
+ <g class="leg leg-f" style="transform-origin:55.5px ${Y(97)}px"><rect x="52" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="${P.limb2}"/><rect x="49" y="119" width="15" height="9" rx="4.5" fill="${P.foot2}"/></g>
  <g class="upper">
   <g class="torso">
-   <rect x="45" y="${Y(48)}" width="10" height="9" fill="#6d7f95"/>
-   <rect x="29" y="${Y(55)}" width="42" height="43" rx="10" fill="#a9b8c9"/>
-   <rect x="29" y="${Y(55)}" width="42" height="8" rx="4" fill="#c3d0dd"/>
+   <rect x="45" y="${Y(48)}" width="10" height="9" fill="${P.limb}"/>
+   <rect x="29" y="${Y(55)}" width="42" height="43" rx="10" fill="${P.body}"/>
+   <rect x="29" y="${Y(55)}" width="42" height="8" rx="4" fill="${P.top}"/>
    <rect x="31" y="${Y(57)}" width="5" height="36" rx="2.5" fill="#fff" opacity=".18"/>
-   <rect x="36" y="${Y(64)}" width="28" height="21" rx="4" fill="#1b2738"/>
+   <rect x="36" y="${Y(64)}" width="28" height="21" rx="4" fill="${P.panel}"/>
    <path class="logoT" filter="url(#g${uid})" d="M45.5 ${Y(69.5)}h9v2.2h-3.4v8.3h-2.2v-8.3h-3.4z" fill="${tc}"/>
    <circle class="led1" cx="41" cy="${Y(91)}" r="2" fill="#ff5a5a"/><circle class="led2" cx="47" cy="${Y(91)}" r="2" fill="#ffc928"/><circle class="led3" cx="53" cy="${Y(91)}" r="2" fill="#49d16b"/>
+   ${P.skirt ? `<path d="M30 ${Y(85)}h40l8 16H22z" fill="${P.skirt}"/><path d="M30 ${Y(85)}h40" stroke="${P.skirt2}" stroke-width="2"/>` : ''}
   </g>
   <g class="head" style="transform-origin:50px ${Y(50)}px">
-   <g class="antg"><line x1="50" y1="${Y(18)}" x2="50" y2="${Y(9)}" stroke="#6d7f95" stroke-width="2.5"/><circle class="ant" cx="50" cy="${Y(7)}" r="4" fill="#ff5a5a"/></g>
-   <rect x="23" y="${Y(27)}" width="6" height="13" rx="3" fill="#7d8ea3"/><rect x="71" y="${Y(27)}" width="6" height="13" rx="3" fill="#7d8ea3"/>
-   <rect x="28" y="${Y(17)}" width="44" height="33" rx="11" fill="#c3d0dd"/>
+   <g class="antg"><line x1="50" y1="${Y(18)}" x2="50" y2="${Y(9)}" stroke="${P.limb}" stroke-width="2.5"/>${P.bow ? `<path d="M50 ${Y(8)}l-11-6v12zM50 ${Y(8)}l11-6v12z" fill="${P.bow}"/><circle class="ant" cx="50" cy="${Y(8)}" r="3.2" fill="${P.bow2}"/>` : `<circle class="ant" cx="50" cy="${Y(7)}" r="4" fill="#ff5a5a"/>`}</g>
+   <rect x="23" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/><rect x="71" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/>
+   <rect x="28" y="${Y(17)}" width="44" height="33" rx="11" fill="${P.top}"/>
    <rect x="31" y="${Y(18.5)}" width="22" height="3" rx="1.5" fill="#fff" opacity=".45"/>
-   <rect x="33" y="${Y(22)}" width="34" height="23" rx="7" fill="#0f1a26"/>
+   <rect x="33" y="${Y(22)}" width="34" height="23" rx="7" fill="${P.screen}"/>
    <g class="face"></g>
    <rect x="35" y="${Y(23.5)}" width="9" height="2" rx="1" fill="#fff" opacity=".12"/>
    <g class="cap"><path d="M30 ${Y(20)}q18-22 40 0z" fill="#5b7bd5"/><path d="M62 ${Y(8)}q14 3 14 18" stroke="#5b7bd5" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="76" cy="${Y(28)}" r="4" fill="#fff"/></g>
@@ -126,7 +134,7 @@ function bipSVG(Lg, tc, uid) {
   <g class="umb"><path d="M29 ${Y(37)}V${Y(-4)}" stroke="#3a3f4a" stroke-width="1.6"/><path d="M-1 ${Y(-3)}Q29 ${Y(-26)} 59 ${Y(-3)}Q51.5 ${Y(-8)} 44 ${Y(-3)}Q36.5 ${Y(-8)} 29 ${Y(-3)}Q21.5 ${Y(-8)} 14 ${Y(-3)}Q6.5 ${Y(-8)} -1 ${Y(-3)}z" fill="#e2483d"/></g>
  </g>
  <g class="arm arm-f" style="transform-origin:68.5px ${Y(62)}px">
-  <rect x="65" y="${Y(60)}" width="7" height="24" rx="3.5" fill="#7d8ea3"/>
+  <rect x="65" y="${Y(60)}" width="7" height="24" rx="3.5" fill="${P.limb2}"/>
   <g class="torch"><rect x="65.5" y="${Y(86)}" width="6" height="11" rx="1.5" fill="#3a3f4a"/><rect x="64" y="${Y(95)}" width="9" height="5" rx="1.5" fill="#9aa3b2"/><rect x="65" y="${Y(99.5)}" width="7" height="1.6" fill="#fff6b0"/></g>
   <g class="p-can"><rect x="63" y="${Y(91)}" width="12" height="10" rx="2" fill="#49a35b"/><path d="M64 ${Y(99)}L57 ${Y(106)}" stroke="#49a35b" stroke-width="2.4" stroke-linecap="round"/><path d="M75 ${Y(92)}q4 4 0 8" stroke="#3b8a4b" stroke-width="1.8" fill="none"/><g class="drops" fill="#7cc4ff"><circle cx="56" cy="${Y(108)}" r="1.2"/><circle cx="55" cy="${Y(111)}" r="1"/></g></g>
   <g class="p-drv"><rect x="66.5" y="${Y(89)}" width="4" height="7" rx="1.5" fill="#ffc928"/><rect x="67.8" y="${Y(96)}" width="1.4" height="8" fill="#9aa3b2"/></g>
@@ -134,8 +142,9 @@ function bipSVG(Lg, tc, uid) {
   <g class="p-book" transform="rotate(60 68.5 ${Y(88)})"><rect x="57" y="${Y(79)}" width="23" height="15" rx="1.5" fill="#2f6fb5"/><rect x="58.5" y="${Y(80.5)}" width="9.5" height="12" fill="#fff"/><rect x="69" y="${Y(80.5)}" width="9.5" height="12" fill="#f4f4f4"/><path d="M60 ${Y(84)}h6M60 ${Y(87)}h6M71 ${Y(84)}h6M71 ${Y(87)}h6" stroke="#9aa3b2" stroke-width=".8"/></g>
   <g class="p-broom"><rect x="67.5" y="${Y(88)}" width="2" height="30" fill="#a0703f"/><path d="M63 ${Y(118)}h11l3 10h-17z" fill="#e8b23a"/></g>
   <g class="p-iron"><rect x="66.5" y="${Y(89)}" width="4" height="8" rx="1.5" fill="#e2483d"/><rect x="67.8" y="${Y(97)}" width="1.4" height="7" fill="#9aa3b2"/><circle class="tip" cx="68.5" cy="${Y(105)}" r="1.3" fill="#ffd84d"/></g>
+  <g class="p-brush"><rect x="67.6" y="${Y(88)}" width="1.8" height="12" fill="#8a5a3c"/><path d="M67 ${Y(100)}h3l-.5 4h-2z" fill="#ff6b9d"/></g>
   <g class="p-sign"><rect x="67.8" y="${Y(88)}" width="1.5" height="16" fill="#a0703f"/><g transform="rotate(180 68.5 ${Y(110)})"><rect x="55" y="${Y(103)}" width="27" height="14" rx="2" fill="#ffc928" stroke="#7a5600"/><text x="68.5" y="${Y(112.5)}" text-anchor="middle" font-size="8" font-weight="700" font-family="sans-serif" fill="#1a1300">!!!</text></g></g>
-  <path d="M64 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="#46556a"/>
+  <path d="M64 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="${P.claw}"/>
  </g>
  <g class="sparks" fill="#ffe14d"><path d="M16 ${Y(46)}l6-9-2 7 6-1-7 10 2-7z"/><path d="M80 ${Y(36)}l6-9-2 7 6-1-7 10 2-7z"/><path d="M82 90l5-7-2 6 5-1-6 8 2-6z"/><path d="M14 90l5-7-2 6 5-1-6 8 2-6z"/></g>
  <g class="smoke" fill="#8b93a1"><circle cx="40" cy="${Y(14)}" r="4"/><circle cx="50" cy="${Y(8)}" r="5"/><circle cx="60" cy="${Y(14)}" r="3.5"/></g>
@@ -152,8 +161,8 @@ const BUDDY_CSS = `
 .buddy svg *{transform-box:view-box}
 .bubble{position:absolute;z-index:6;background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.3;max-width:210px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
 .bubble.show{opacity:1;transform:none}
-.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign,.p-iron{display:none}
-.prop-iron .p-iron,.prop-can .p-can,.prop-drv .p-drv,.prop-cup .p-cup,.prop-book .p-book,.prop-broom .p-broom,.prop-sign .p-sign{display:inline}
+.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign,.p-iron,.p-brush{display:none}
+.prop-iron .p-iron,.prop-brush .p-brush,.prop-can .p-can,.prop-drv .p-drv,.prop-cup .p-cup,.prop-book .p-book,.prop-broom .p-broom,.prop-sign .p-sign{display:inline}
 .wear-scarf .scarf,.wear-xhat .xhat{display:inline}
 .wear-sweat .sweat{display:inline;animation:fall2 1.4s infinite}
 .face .ey{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
@@ -212,6 +221,15 @@ const BUDDY_CSS = `
 @keyframes wave-f{from{transform:rotate(-135deg)}to{transform:rotate(-165deg)}}
 @keyframes wave-b{from{transform:rotate(135deg)}to{transform:rotate(165deg)}}
 @keyframes tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.st-lie .all{transform-origin:50px 128px;transform:translate(var(--lx,62px),-24px) rotate(-90deg)}
+.st-lie .shd,.st-lie .zzz{display:none}
+.st-lie .cap{display:inline}.st-lie .xhat{display:none}
+.st-lie .ant,.st-lie .led1,.st-lie .led2,.st-lie .led3{animation:none;opacity:.25}
+.st-lie .logoT{animation-duration:5s}
+.st-lie .upper{animation:breathe 3.4s ease-in-out infinite}
+.st-paint .arm-f{animation:paintA .5s ease-in-out infinite alternate}
+@keyframes paintA{from{transform:rotate(-112deg)}to{transform:rotate(-82deg)}}
+.st-paint .head{transform:rotate(-5deg)}
 .st-sleep .all,.st-read .all,.st-sit .all,.st-shelter .all,.st-tv .all{transform:translateY(var(--sit,22px))}
 .st-sleep .leg-f,.st-sleep .leg-b,.st-read .leg-f,.st-read .leg-b,.st-sit .leg-f,.st-sit .leg-b,.st-shelter .leg-f,.st-shelter .leg-b,.st-tv .leg-f,.st-tv .leg-b{transform:rotate(-84deg)}
 .st-shelter .arm-f,.st-shelter .arm-b{transform:rotate(-20deg)}
@@ -283,7 +301,8 @@ const BUDDY_CSS = `
 
 /* ---------- логіка руху ---------- */
 class Buddy {
-  constructor(world, { base = 96, floor = 0, maxH = 0 } = {}) {
+  constructor(world, { base = 96, floor = 0, maxH = 0, kind = 'bip' } = {}) {
+    this.kind = kind; this.pal = PAL[kind] || PAL.bip;
     this.world = world; this.base = base; this.floor = floor; this.lift = 0; this.maxH = maxH; this.level = 1; this.range = null; this.climb = null;
     this.x = Math.max(4, (world.clientWidth || 300) / 2 - base / 2); this.dir = 1; this.v = 0; this.pv = 0; this.th = 0; this.om = 0;
     this.target = null; this.cb = null; this.speed = 60; this.acc = 160; this.pause = 2; this.state = 'idle'; this.s = 1; this.h = base * 1.4;
@@ -297,12 +316,12 @@ class Buddy {
   get W() { return this.world.clientWidth || 300; }
   shape(S) {
     this.Lg = S.leg; this.d = S.leg - 24; const d = this.d; this.Y = (n) => +(n - d).toFixed(1);
-    this.flip.innerHTML = bipSVG(S.leg, T_COL[S.tcol] || T_COL.cyan, this.uid);
+    this.flip.innerHTML = bipSVG(S.leg, this.kind === 'pib' ? this.pal.eye : (T_COL[S.tcol] || T_COL.cyan), this.uid, this.kind);
     this.faceEl = this.flip.querySelector('.face'); this.antEl = this.flip.querySelector('.antg'); this.faceName = '';
     this.h = this.base * (140 + d) / 100;
     this.s = S.size / 100; if (this.maxH) this.s = Math.min(this.s, this.maxH / this.h);
     this.el.style.width = this.base + 'px'; this.el.style.height = this.h + 'px';
-    this.el.style.setProperty('--sit', (S.leg * 0.92) + 'px');
+    this.el.style.setProperty('--sit', (S.leg * 0.92) + 'px'); this.el.style.setProperty('--lx', (62 + d / 2) + 'px');
   }
   cls() {
     let c = 'buddy st-' + this.state + (this.moving ? ' moving' : '') + (this.prop ? ' prop-' + this.prop : '');
@@ -357,7 +376,7 @@ class Buddy {
     if (mv) { const wd = clamp(26 / Math.abs(this.v), 0.22, 0.9); if (Math.abs(wd - this.wd) > 0.04) { this.wd = wd; this.el.style.setProperty('--wd', wd.toFixed(2) + 's'); } }
     /* обличчя */
     const want = this.flashT > now ? this.flashF : (this.state === 'idle' ? this.mood : (FACE_OF[this.state] || 'normal'));
-    if (want !== this.faceName && this.faceEl) { this.faceName = want; this.faceEl.innerHTML = faceSVG(want, this.Y); this.lookEl = this.faceEl.querySelector('.look'); }
+    if (want !== this.faceName && this.faceEl) { this.faceName = want; this.faceEl.innerHTML = faceSVG(want, this.Y, this.pal.eye, !!this.pal.lash); this.lookEl = this.faceEl.querySelector('.look'); }
     /* погляд */
     if (this.look && this.look.t > now) { this.tlx = clamp((this.look.x - (this.x + this.base / 2)) / 40, -1, 1) * 2.4 * this.dir; this.tly = this.look.y; }
     else if (this.moving) { this.tlx = 1.6; this.tly = 0; }
@@ -476,10 +495,21 @@ ha-card{position:relative;overflow:hidden;padding:0}
 @keyframes bcn{50%{box-shadow:0 0 18px 7px currentColor}}
 .tsign{position:absolute;left:50%;top:40px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:3px solid #8a5a3c;background:#14202e;color:var(--tl,#5ff3ff);font:700 15px/24px sans-serif;text-align:center;padding:0;cursor:pointer;box-shadow:0 0 10px var(--tl,#5ff3ff);animation:pulse 2.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent;z-index:2}
 @keyframes pulse{50%{box-shadow:0 0 18px var(--tl,#5ff3ff);opacity:1}0%,100%{opacity:.8}}
-.abed{position:absolute;left:37%;width:15%;top:106px;height:18px;z-index:2}
+.abed{position:absolute;left:29%;width:25%;top:106px;height:18px;z-index:2}
 .abed .hb{position:absolute;left:0;bottom:0;width:6px;height:26px;border-radius:3px 3px 0 0;background:#6b4429}
 .abed .mt{position:absolute;left:4px;right:2px;bottom:4px;height:10px;border-radius:3px;background:#fff}
 .abed .pw{position:absolute;left:8px;bottom:12px;width:18px;height:7px;border-radius:5px;background:#e8eefc}
+.abed .pw2{left:auto;right:6px;background:#f6e3f5}
+.zzb{position:absolute;left:31%;top:84px;font:700 11px sans-serif;color:#9fb8e8;display:none;z-index:6;pointer-events:none}
+.sleeping .zzb{display:block}
+.zzb i{display:inline-block;font-style:normal;animation:rise 2s infinite}.zzb i:nth-child(2){animation-delay:.7s;font-size:13px}.zzb i:nth-child(3){animation-delay:1.4s;font-size:15px}
+.easel{position:absolute;left:45%;top:198px;width:20px;height:34px;z-index:2;cursor:pointer}
+.easel::before{content:"";position:absolute;left:3px;bottom:0;width:14px;height:34px;background:linear-gradient(#8a5a3c,#8a5a3c) 2px 0/2px 100% no-repeat,linear-gradient(#8a5a3c,#8a5a3c) 10px 0/2px 100% no-repeat}
+.easel i{position:absolute;left:0;top:2px;width:20px;height:16px;background:#fff;border:2px solid #8a5a3c;box-sizing:border-box}
+.easel i::after{content:"";position:absolute;inset:2px;background:radial-gradient(circle at 30% 40%,#ffd84d 0 3px,transparent 3.5px),linear-gradient(transparent 60%,#7fd19a 60%);opacity:.9}
+.painting .easel i::before,.easel.painting i::before{content:"";position:absolute;right:2px;top:2px;width:4px;height:4px;border-radius:50%;background:#ff6b9d;animation:flick .4s infinite}
+.pic{position:absolute;left:66%;top:148px;width:22px;height:18px;border:3px solid #c9a36a;background:#fff;box-sizing:border-box;z-index:1}
+.pic::after{content:"";position:absolute;inset:1px;background:radial-gradient(circle at 70% 35%,#ffb52e 0 2.5px,transparent 3px),radial-gradient(circle at 30% 70%,#ff6b9d 0 2px,transparent 2.5px),linear-gradient(#bfe3ff 55%,#7fd19a 55%)}
 .abed .lg{position:absolute;left:4px;right:2px;bottom:0;height:4px;background:#6b4429}
 .nl{position:absolute;left:34%;top:114px;width:8px;height:10px;border-radius:4px 4px 1px 1px;background:#ffe9a8;opacity:.25;z-index:2}
 .sleeping .nl{opacity:1;box-shadow:0 0 22px 10px rgba(255,220,140,.35)}
@@ -812,6 +842,7 @@ class TehnikLiveCard extends HTMLElement {
     this._run = false; cancelAnimationFrame(this._raf); this._clearTm(); this._stopFilm();
     if (this._io) this._io.disconnect(); if (this._ro) this._ro.disconnect();
     if (this._bip) { this._bip.destroy(); this._bip = null; }
+    if (this._pib) { this._pib.destroy(); this._pib = null; }
     this._killRoam();
   }
 
@@ -861,7 +892,7 @@ class TehnikLiveCard extends HTMLElement {
   <div class="star" data-o="star"><svg viewBox="0 0 18 16"><path d="M9 16V9" stroke="#9aa8ba" stroke-width="1.6"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="#f4f6f8" stroke="#9aa8ba" stroke-width=".8" transform="rotate(-18 9 6)"/><circle class="led" cx="9" cy="11.5" r="1" fill="#5ff3ff"/></svg></div>
   <div class="beacon"></div>
   <button class="tsign" id="tsign" aria-label="ТЕХНіКА">Т</button>
-  <div class="abed" id="abed"><div class="hb"></div><div class="lg"></div><div class="mt"></div><div class="pw"></div></div>
+  <div class="abed" id="abed"><div class="hb"></div><div class="lg"></div><div class="mt"></div><div class="pw"></div><div class="pw pw2"></div></div><div class="zzb"><i>z</i><i>Z</i><i>Z</i></div>
   <div class="nl"></div>
   <div class="ladu" id="ladu"></div>
   <div class="win" data-o="win" id="win"><i></i></div>
@@ -871,6 +902,7 @@ class TehnikLiveCard extends HTMLElement {
   <div class="inv" data-o="inv" id="inv"><div class="isc" id="isc">—</div><div class="il"><i></i><i></i></div></div>
   <div class="bat" data-o="bat" id="bat"><b></b></div>
   <div class="plant" data-o="plant" id="plant"><svg viewBox="0 0 22 34"><path d="M11 34V8" stroke="#3b8a4b" stroke-width="2"/><path d="M11 24q-9-2-10-10q8 1 10 8zM11 18q9-2 10-10q-8 1-10 8zM11 10q-5-3-4-9q5 3 4 9z" fill="#49a35b"/></svg><div class="pot"></div></div>
+  <div class="easel" id="easel"><i></i></div><div class="pic"></div>
   <div class="xtree">${XTREE_SVG}</div>
   <div class="table" id="table"><i></i></div>
   <div class="fridge" data-o="fridge"></div>
@@ -891,11 +923,13 @@ class TehnikLiveCard extends HTMLElement {
  <div class="status" id="status"></div>
  <div class="sheet" id="sheet" hidden>
   <div class="sh"><b>Налаштування Біпа</b><button class="btn sm" id="close" aria-label="Закрити">✕</button></div>
-  <div class="quick" id="quick"><button class="chip" data-q="talk">💬 Фрази</button><button class="chip" data-q="scenes">🎬 Сценки</button><button class="chip" data-q="sleep">😴 Сон уночі</button><button class="chip" data-q="pylko">🧹 Пилько</button><button class="chip" data-q="roam">🚶 По дашборду</button></div>
+  <div class="quick" id="quick"><button class="chip" data-q="talk">💬 Фрази</button><button class="chip" data-q="scenes">🎬 Сценки</button><button class="chip" data-q="sleep">😴 Сон уночі</button><button class="chip" data-q="pib">👧 Піб удома</button><button class="chip" data-q="pylko">🧹 Пилько</button><button class="chip" data-q="roam">🚶 По дашборду</button></div>
   <details class="acc"><summary>🔌 Джерела даних</summary><div class="ab" id="srcs"></div></details>
   <details class="acc"><summary>🎨 Зовнішність</summary><div class="ab">
    <label class="rng">Ноги<input type="range" id="leg" min="8" max="50"><output id="legv"></output></label>
    <label class="rng">Зріст<input type="range" id="size" min="80" max="130"><output id="sizev"></output></label>
+   <label class="rng">Піб: ноги<input type="range" id="pleg" min="8" max="46"><output id="plegv"></output></label>
+   <label class="rng">Піб: зріст<input type="range" id="psize" min="80" max="125"><output id="psizev"></output></label>
    <div class="row" id="presets">${PRESETS.map((p) => `<button class="btn sm" data-l="${p[1]}" data-z="${p[2]}">${p[0]}</button>`).join('')}</div>
    <div class="row">«Т»: <button class="btn sm" data-t="cyan">Бірюзова</button><button class="btn sm" data-t="amber">Жовто-гаряча</button></div>
    <div class="row" id="xmas">🎄 <button class="btn sm" data-x="auto">Авто</button><button class="btn sm" data-x="on">Завжди</button><button class="btn sm" data-x="off">Вимк</button></div>
@@ -919,10 +953,12 @@ class TehnikLiveCard extends HTMLElement {
     $('close').onclick = () => openS(false);
     $('leg').oninput = (e) => this._set({ leg: +e.target.value });
     $('size').oninput = (e) => this._set({ size: +e.target.value });
+    $('pleg').oninput = (e) => this._set({ pibLeg: +e.target.value }, true, true);
+    $('psize').oninput = (e) => this._set({ pibSize: +e.target.value }, true, true);
     $('presets').onclick = (e) => { const b = e.target.closest('button'); if (b) this._set({ leg: +b.dataset.l, size: +b.dataset.z }); };
     root.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => this._set({ tcol: b.dataset.t })));
     $('xmas').onclick = (e) => { const b = e.target.closest('button'); if (b) this._set({ xmas: b.dataset.x }, true); };
-    $('quick').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q; this._set({ [k]: !this.S[k] }, true); if (k === 'roam') this._place(); };
+    $('quick').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q; this._set({ [k]: !this.S[k] }, true); if (k === 'roam' || k === 'pib') this._place(); };
     $('srcs').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 're') { this._discover(true); this._toast('Шукаю картки ТЕХНіКА…'); } else { this._pickOpen = b.dataset.p; this._syncSources(); } };
     $('pick').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; this._pickOpen = null; this._pick(b.dataset.k, b.dataset.v); };
     $('home').onclick = () => { this._set({ roam: false }, true); this._place(); };
@@ -940,13 +976,15 @@ class TehnikLiveCard extends HTMLElement {
     });
   }
 
-  _set(o, noShape) {
+  _set(o, noShape, pibShape) {
     this.S = { ...this.S, ...o }; saveS(this.S);
+    if (pibShape && this._pib) { this._pib.shape({ leg: this.S.pibLeg, size: this.S.pibSize, tcol: this.S.tcol }); this._pib.cls(); }
     if (!noShape && this._bip) { this._bip.shape(this.S); this._layout(); }
     this._syncSheet(); this._status();
   }
   _syncSheet() {
     const $ = (i) => this.$(i), S = this.S;
+    $('pleg').value = S.pibLeg; $('plegv').textContent = S.pibLeg; $('psize').value = S.pibSize; $('psizev').textContent = S.pibSize + '%';
     $('leg').value = S.leg; $('legv').textContent = S.leg; $('size').value = S.size; $('sizev').textContent = S.size + '%';
     this.shadowRoot.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', !!S[b.dataset.q]));
     this.shadowRoot.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tcol));
@@ -957,7 +995,7 @@ class TehnikLiveCard extends HTMLElement {
   /* де живе Біп: у будиночку чи на всьому дашборді */
   _place() {
     if (this._bip) { this._bip.destroy(); this._bip = null; }
-    this._killRoam(); this._clearTm(); this._lock = 0; this._cur = null; this._pend = null;
+    this._killRoam(); this._clearTm(); this._lock = 0; this._cur = null;
     this._sheltered = false; this._walkScene = 0; this._inBed(false);
     this.$('shl').classList.remove('on');
     let world, opts;
@@ -976,6 +1014,15 @@ class TehnikLiveCard extends HTMLElement {
     const b = new Buddy(world, opts); b.shape(this.S); this._bip = b;
     if (this._home) { const bl = this.$('blanket'); world.insertBefore(b.el, bl); world.insertBefore(b.bub, this.$('dark').nextSibling); b.x = world.clientWidth * 0.62; }
     b.el.addEventListener('click', (e) => { e.stopPropagation(); this._tap(); });
+    if (this._pib) { this._pib.destroy(); this._pib = null; }
+    this._pc = { cur: null, lock: 0, ev: 0, sceneT: 10, walk: 0 };
+    if (this.S.pib) {
+      const sc = this.$('scene'), p = new Buddy(sc, { base: 46, floor: FLOOR[1], maxH: 72, kind: 'pib' });
+      p.shape({ leg: this.S.pibLeg, size: this.S.pibSize, tcol: this.S.tcol });
+      sc.insertBefore(p.el, this.$('blanket')); sc.insertBefore(p.bub, this.$('dark').nextSibling); p.x = sc.clientWidth * 0.4; p.dir = -1;
+      p.el.addEventListener('click', (e) => { e.stopPropagation(); this._pibTap(); });
+      this._pib = p;
+    }
     this._syncSheet(); this._layout(); this._status();
   }
   _killRoam() {
@@ -988,13 +1035,14 @@ class TehnikLiveCard extends HTMLElement {
     if (b) {
       const B = b.base;
       if (this._home) {
-        const bx = this._spotX('bed'), lx = this._ladX('up');
+        const bx = this._bedX(b) - 10, lx = Math.max(this._ladX('up'), this._bedX(this._pib || b) + 10);
         this._ranges = { 0: [W * 0.235, W * 0.765 - B], 1: [W * 0.11 + 10, W * 0.89 - 10 - B], 2: [Math.min(bx, lx) - 14, Math.max(bx, lx) + 14] };
       } else this._ranges = null;
       b.range = this._ranges ? this._ranges[b.level] : null;
+      if (this._pib && this._ranges) this._pib.range = this._ranges[this._pib.level];
     }
     const bl = this.$('blanket'), ab = this.$('abed');
-    bl.style.left = (ab.offsetLeft + ab.offsetWidth * 0.3) + 'px'; bl.style.width = (ab.offsetWidth * 0.66) + 'px';
+    bl.style.left = (ab.offsetLeft + ab.offsetWidth * 0.27) + 'px'; bl.style.width = (ab.offsetWidth * 0.46) + 'px';
     const X = (p) => (W * p).toFixed(1);
     const P = {
       pv: `M${X(0.252)} 86V137H${X(0.17)}V142`,
@@ -1023,31 +1071,31 @@ class TehnikLiveCard extends HTMLElement {
     return b ? b.x : 0;
   }
   /* маршрут з урахуванням поверхів і драбин */
-  _go(level, x, cb, speed = 60) {
-    const b = this._bip; if (!b) return;
-    if (!this._home) { b.goTo(x, cb, speed); return; }
-    if (b.climb) { this._pend = [level, x, cb, speed]; return; }
-    this._pend = null;
+  _go(level, x, cb, speed = 60, who) {
+    const b = who || this._bip; if (!b) return;
+    if (!this._home && b === this._bip) { b.goTo(x, cb, speed); return; }
+    if (b.climb) { b.pend = [level, x, cb, speed]; return; }
+    b.pend = null;
     if (b.level === level) { b.goTo(x, cb, speed); return; }
     const up = level > b.level, lad = up ? (b.level === 0 ? 'down' : 'up') : (b.level === 2 ? 'up' : 'down');
     b.goTo(this._ladX(lad), () => {
       const nl = b.level + (up ? 1 : -1);
       b.startClimb(FLOOR[nl], () => {
         b.level = nl; if (this._ranges) b.range = this._ranges[nl];
-        const p = this._pend; this._pend = null;
-        p ? this._go(...p) : this._go(level, x, cb, speed);
+        const p = b.pend; b.pend = null;
+        p ? this._go(p[0], p[1], p[2], p[3], b) : this._go(level, x, cb, speed, b);
       });
     }, Math.max(speed, 70));
   }
-  _toGround(cb) {
-    const b = this._bip; if (!b) return;
-    if (!this._home || b.level === 1) { cb && cb(); return; }
+  _toGround(cb, who) {
+    const b = who || this._bip; if (!b) return;
+    if ((!this._home && b === this._bip) || b.level === 1) { cb && cb(); return; }
     const lx = this._ladX(b.level === 0 ? 'down' : 'up');
-    this._go(1, lx + (b.level === 0 ? 50 : -40), cb, 70);
+    this._go(1, lx + (b.level === 0 ? 50 : -40) * (b.kind === 'pib' ? 1.4 : 1), cb, 70, b);
   }
   _inBed(on) {
     const b = this._bip; this._bed = !!on && this._home;
-    if (b) b.lift = this._bed ? 6 : 0;
+    if (b) b.lift = this._bed ? 8 : 0;
     const bl = this.$('blanket'); if (bl) bl.classList.toggle('on', this._bed);
     const sc = this.$('scene'); if (sc) sc.classList.toggle('sleeping', this._bed);
   }
@@ -1056,6 +1104,82 @@ class TehnikLiveCard extends HTMLElement {
   _tmE(tok, fn, ms) { this._tm(() => { if (this._ev === tok) fn(); }, ms); }
   _clearTm() { (this._tms || []).forEach(clearTimeout); this._tms = []; }
   _say(t, ms) { if (this._bip && this.S.talk) this._bip.say(t, ms); }
+
+  /* ---------- Піб: друга мешканка будиночка ---------- */
+  _bedX(b) { const e = this.$('abed'); return e.offsetLeft + e.offsetWidth * (b && b.kind === 'pib' ? 0.64 : 0.36) - (b ? b.base : 48) / 2; }
+  _pEvent(ms) { const pc = this._pc; pc.lock = Date.now() + ms; pc.cur = 'event'; return (pc.ev = (pc.ev || 0) + 1); }
+  _pEnd() { const pc = this._pc, p = this._pib; pc.ev = (pc.ev || 0) + 1; pc.lock = 0; pc.cur = null; pc.walk = 0; if (p) { p.setProp(''); } const e = this.$('easel'); if (e) e.classList.remove('painting'); }
+  _pTm(tok, fn, ms) { this._tm(() => { if (this._pc.ev === tok) fn(); }, ms); }
+  _pSay(t, ms) { if (this._pib && this.S.talk) this._pib.say(t, ms); }
+  _pibEnter(m) {
+    const p = this._pib, pc = this._pc; if (!p) return;
+    pc.cur = m; p.stop(); p.pend = null; p.setProp(''); p.lift = 0; pc.walk = 0;
+    if (m === 'shelter') {
+      p.setState('alert');
+      this._go(0, this._spotX('bench') - p.base * 0.55, () => { if (pc.cur !== 'shelter') return; p.dir = 1; p.setState('shelter'); p.lift = 4; }, 115, p);
+      return;
+    }
+    if (m === 'sleep') {
+      p.setState('idle');
+      this._go(2, this._bedX(p), () => { if (pc.cur !== 'sleep') return; p.dir = -1; p.setState('lie'); p.lift = 4; this._pSay('Добраніч, Біпе 💜', 2200); }, 50, p);
+      return;
+    }
+    if (m === 'torch') p.setState('torch');
+    else if (m === 'tired') p.setState('tired');
+    else if (m === 'warn') { p.setState('idle'); p.flash('alert', 3000); this._pSay('Біпе, допоможи зарядити телефони! 📱', 3000); }
+    else p.setState('idle');
+    this._toGround(null, p);
+  }
+  _pibScene(name) {
+    const p = this._pib, pc = this._pc; if (!p) return;
+    const tk = this._pEvent(30000); pc.cur = 'scene'; p.stop(); p.setProp(''); p.setState('idle');
+    const D = { paint: 8000, water: 5200, readcat: 9000, sit: 6000, window: 4500, drink: 5000, stretch: 3000, squat: 4000, wave: 2500 }[name] || 5000;
+    const go = () => {
+      if (pc.ev !== tk) return;
+      if (name === 'paint') { p.dir = 1; p.setState('paint'); p.setProp('brush'); this.$('easel').classList.add('painting'); this._pSay(rnd(['Малюю сонечко ☀️', 'Це буде портрет Біпа 🎨', 'Трохи рожевого — і готово!']), 3000); }
+      else if (name === 'water') { p.dir = 1; p.setState('water'); p.setProp('can'); const pl = this.$('plant'); pl.classList.remove('wig'); void pl.offsetWidth; pl.classList.add('wig'); this._pSay('Квіточко, пий водичку 🌸', 2600); }
+      else if (name === 'readcat') { p.setState('read'); p.setProp('book'); this._cat.tgt = p.x + p.base + 6; this._cat.t = 9; this._pSay(rnd(['Жила-була батарейка… 📖', 'Котику, слухай казку 🐱']), 3200); }
+      else if (name === 'window') { p.flash('wow', D); p.lookAt(p.x + p.base / 2, D, -1.5); this._pSay(rnd(['Яке гарне небо 💜', 'Хочу на вулицю!']), 2600); }
+      else if (name === 'drink') { p.setState('drink'); p.setProp('cup'); this._pSay('Чай з малиною 🍵', 2400); }
+      else p.setState(name);
+      this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, D);
+    };
+    const spot = { paint: () => this.$('easel').offsetLeft - p.base * 0.78, water: () => this._spotX('plant'), window: () => this._spotX('window'), drink: () => this._spotX('table') + 26 }[name];
+    if (spot) this._go(1, spot(), go, 55, p); else if (p.level !== 1) this._toGround(go, p); else go();
+  }
+  _pibJoin(kind, ms) {
+    const p = this._pib, pc = this._pc; if (!p || pc.cur === 'shelter' || pc.cur === 'sleep') return;
+    const tk = this._pEvent(ms + 15000); p.stop(); p.setProp('');
+    if (kind === 'dance') this._go(1, this._bip.W * 0.5 - p.base / 2, () => { if (pc.ev !== tk) return; p.setState('dance'); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }, 85, p);
+    if (kind === 'wave') { p.setState('wave'); p.jump(); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }
+    if (kind === 'tea') this._go(1, this._spotX('table') + 28, () => { if (pc.ev !== tk) return; p.dir = -1; p.setState('drink'); p.setProp('cup'); this._pSay('А мені чай з малиною 🍵', 2600); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }, 60, p);
+  }
+  _pibTap() {
+    const p = this._pib; if (!p) return;
+    if (p.state === 'lie') { this._awake = Date.now() + 60000; this._testSleep = 0; this._end(); p.flash('wow', 1200); p.say('Ой! Я вже не сплю 💜'); return; }
+    if (this._pc.cur === 'shelter') { p.flash('alert', 1500); p.say('Тихенько, ми в укритті 🤫', 2200); return; }
+    const free = this._pc.lock < Date.now() && !p.climb && ['idle', 'torch', 'tired'].includes(p.state), r = Math.random();
+    if (free && r < 0.2) { const tk = this._pEvent(1600); p.stop(); p.setState('flip'); p.say('Ух! 🤸‍♀️', 1500); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, 950); }
+    else if (free && r < 0.4) { const tk = this._pEvent(2600); p.stop(); p.setState('wave'); p.say('Привіт! Я Піб 💜', 2000); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, 2400); }
+    else { p.flash(rnd(['love', 'wink', 'happy']), 1800); p.jump(); p.say(rnd(PHR_PIB)); }
+  }
+  _pibStep(dt) {
+    const p = this._pib, pc = this._pc; if (!p) return;
+    const now = Date.now();
+    if (pc.lock < now && !p.climb) { const m = this._mode(); if (m !== pc.cur) this._pibEnter(m); }
+    if (pc.cur === 'idle' && this.S.scenes && pc.lock < now && p.level === 1 && !p.climb && p.target === null) {
+      pc.sceneT -= dt;
+      if (pc.sceneT <= 0) { pc.sceneT = 16 + Math.random() * 26; this._pibScene(rnd(['paint', 'paint', 'water', 'readcat', 'readcat', 'sit', 'window', 'drink', 'stretch', 'squat'])); }
+    }
+    const b = this._bip;
+    if (b && pc.cur === 'idle' && this._cur === 'idle' && pc.lock < now && this._lock < now && p.level === 1 && b.level === 1 && Math.abs(p.x - b.x) < 70 && !p.target) {
+      pc.meetT = (pc.meetT == null ? 20 : pc.meetT) - dt;
+      if (pc.meetT <= 0) { pc.meetT = 40 + Math.random() * 40; p.dir = b.x > p.x ? 1 : -1; b.dir = -p.dir; p.lookAt(b.x + 24, 2500); b.lookAt(p.x + 24, 2500); this._say(rnd(['Піб, привіт! 👋', 'Піб, ходімо пограємо?', 'Піб, ти моя найкраща подруга 💙']), 2400); this._pibJoin('wave', 2200); p.flash('love', 2200); }
+    }
+    const sp = { torch: 36, tired: 24 }[p.state] || 46;
+    const wander = p.level === 1 && !p.climb && ((pc.lock < now && ['idle', 'torch', 'tired'].includes(p.state)) || pc.walk > 0);
+    p.update(dt, wander, pc.walk || sp);
+  }
 
   /* ---------- джерела: картки ТЕХНіКА (Deye · LCD і Графік відключень) ---------- */
   _walk(node, fn) {
@@ -1411,7 +1535,7 @@ class TehnikLiveCard extends HTMLElement {
   }
   _enter(m) {
     const b = this._bip, prev = this._cur;
-    this._cur = m; b.stop(); this._pend = null; this._inBed(false); this._goingBed = false; b.setProp(''); this._walkScene = 0;
+    this._cur = m; b.stop(); b.pend = null; this._inBed(false); this._goingBed = false; b.setProp(''); this._walkScene = 0;
     if (this._sheltered && m !== 'shelter') { this._sheltered = false; this.$('shl').classList.remove('on'); b.flash('happy', 2500); this._say(L.clear, 3200); }
     if (m === 'shelter') {
       b.setState('alert'); this._say(L.alarm, 3000);
@@ -1422,7 +1546,7 @@ class TehnikLiveCard extends HTMLElement {
       b.setState('idle');
       if (this._home) {
         this._goingBed = true;
-        this._go(2, this._spotX('bed'), () => { this._goingBed = false; if (this._cur !== 'sleep') return; b.dir = 1; b.setState('sleep'); this._inBed(true); this._say(L.night, 2200); }, 55);
+        this._go(2, this._bedX(b), () => { this._goingBed = false; if (this._cur !== 'sleep') return; b.dir = 1; b.setState('lie'); this._inBed(true); this._say(L.night, 2200); }, 55);
       } else b.setState('sleep');
       return this._status();
     }
@@ -1444,7 +1568,8 @@ class TehnikLiveCard extends HTMLElement {
       if (this._shockCd > now) return; this._shockCd = now + 60000; const tk = this._event(16000); b.stop(); b.setProp(''); b.setState('idle');
       const act = () => {
         if (this._ev !== tk) return;
-        b.setState('shock'); this._say(L.shock, 2000); const p = this.$('inv'); if (this._home) p.classList.add('zap');
+        b.setState('shock'); this._say(L.shock, 2000);
+        if (this._pib && this._pc.cur !== 'shelter') { this._pib.lookAt(b.x + 24, 3000); this._pib.flash('wow', 2500); this._tm(() => this._pSay('Біпе, ти цілий?! 😱', 2400), 1200); } const p = this.$('inv'); if (this._home) p.classList.add('zap');
         this._tm(() => p.classList.remove('zap'), 2100);
         this._tmE(tk, () => { b.setState('dizzy'); b.flash('dizzy', 1400); this._say(L.dizzy, 2800); }, 2000);
         this._tmE(tk, () => { b.flash('happy', 1500); b.setState('idle'); this._end(); }, 5000);
@@ -1452,6 +1577,7 @@ class TehnikLiveCard extends HTMLElement {
       this._go(1, this._spotX('inv'), act, 100);
     } else if (ev === 'dance' || ev === 'gridback') {
       const tk = this._event(14000); b.stop(); b.setProp(''); b.setState('idle');
+      if (this._pib) this._pibJoin('dance', ev === 'dance' ? 4500 : 2600);
       const act = () => { if (this._ev !== tk) return; b.setState('dance'); this._say(ev === 'dance' ? L.dance : L.off, 2600); this._tmE(tk, () => { b.setState('idle'); this._end(); }, ev === 'dance' ? 4500 : 2600); };
       this._go(1, b.W * 0.66 - b.base / 2, act, 85);
     }
@@ -1460,6 +1586,7 @@ class TehnikLiveCard extends HTMLElement {
     const b = this._bip; if (!b || this._lock > Date.now() || this._cur === 'shelter' || this._sheltered || b.climb) return;
     const tk = this._event(4200); b.stop(); b.setState('wave'); b.jump();
     this._say(`Привіт${name ? ', ' + name : ''}! З поверненням 👋`, 3500);
+    if (this._pib) this._pibJoin('wave', 3000);
     this._tmE(tk, () => { b.setState('idle'); this._end(); }, 3800);
   }
   _runScene(name) {
@@ -1471,7 +1598,7 @@ class TehnikLiveCard extends HTMLElement {
       if (this._ev !== tk) return;
       if (sc.spot === 'plant') b.dir = 1;
       if (name === 'tv') { b.dir = -1; this._tvScene = true; }
-      if (name === 'coffee') b.dir = 1;
+      if (name === 'coffee') { b.dir = 1; if (this._pib && this._pc.cur === 'idle' && this._pc.lock < Date.now()) this._pibJoin('tea', 5500); }
       if (name === 'solder') { b.dir = -1; this.$('scene').classList.add('solder'); }
       if (name === 'bike') { b.dir = 1; this.$('scene').classList.add('biking'); }
       b.setState(sc.st); b.setProp(sc.prop || '');
@@ -1573,7 +1700,7 @@ class TehnikLiveCard extends HTMLElement {
     this._egg(7);
     if (this._sheltered) { b.flash('alert', 1500); b.say('Тихо, я в укритті 🤫', 2200); return; }
     if (b.climb) { b.say('Обережно, я на драбині!', 1800); return; }
-    if (b.state === 'sleep') { this._awake = Date.now() + 60000; this._testSleep = 0; this._end(); b.flash('wow', 1200); b.say(L.wake); return; }
+    if (b.state === 'sleep' || b.state === 'lie') { this._awake = Date.now() + 60000; this._testSleep = 0; this._end(); b.flash('wow', 1200); b.say(L.wake); return; }
     const free = this._lock < Date.now() && ['idle', 'torch', 'tired', 'warn'].includes(b.state);
     const r = Math.random();
     if (free && r < 0.18) {
@@ -1652,7 +1779,7 @@ class TehnikLiveCard extends HTMLElement {
     const sleep = this._bed || (sc.classList.contains('night') && !this._film.length);
     if (sleep) {
       const ab = this.$('abed'); el.classList.add('sl'); el.classList.remove('mv');
-      el.style.transform = `translate(${(ab.offsetLeft + ab.offsetWidth * 0.68).toFixed(1)}px,104px)`; c.x = -1; return;
+      el.style.transform = `translate(${(ab.offsetLeft + ab.offsetWidth * 0.5 - 11).toFixed(1)}px,93px)`; c.x = -1; return;
     }
     el.classList.remove('sl');
     if (c.x < 0) c.x = W * 0.36;
@@ -1670,7 +1797,7 @@ class TehnikLiveCard extends HTMLElement {
   }
   _drawDark() {
     const cv = this.$('dark'), sc = this.$('scene'); if (!cv || !sc) return;
-    const b = this._bip, want = this._home && b && b.state === 'torch' ? 1 : 0;
+    const b = this._bip, want = this._home && ((b && b.state === 'torch') || (this._pib && this._pib.state === 'torch')) ? 1 : 0;
     this._da += (want - this._da) * 0.06;
     if (this._da < 0.01 && this._daClear) return;
     const w = sc.clientWidth, h = sc.clientHeight, dpr = window.devicePixelRatio || 1;
@@ -1689,14 +1816,15 @@ class TehnikLiveCard extends HTMLElement {
     x.globalCompositeOperation = 'destination-out';
     g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 60, 0, 7); x.fill();
-    if (b.state === 'torch') {
+    [b, this._pib].filter((q) => q && q.state === 'torch').forEach((b) => {
+      x.globalCompositeOperation = 'destination-out';
       const [hx, hy] = b.hand(h), R = Math.max(160, w * 0.5), a = b.dir > 0 ? -0.3 : Math.PI + 0.3;
       g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.65, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = g; x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, a - 0.42, a + 0.42); x.closePath(); x.fill();
       x.globalCompositeOperation = 'source-over';
       g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, `rgba(255,230,150,${0.14 * this._da})`); g.addColorStop(1, 'rgba(255,230,150,0)');
       x.fillStyle = g; x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, a - 0.42, a + 0.42); x.closePath(); x.fill();
-    }
+    });
     x.globalCompositeOperation = 'source-over';
   }
 
@@ -1722,14 +1850,15 @@ class TehnikLiveCard extends HTMLElement {
       if (this._lock < now && !b.climb) { const m = this._mode(); if (m !== this._cur) this._enter(m); }
       /* люк і підвал */
       if (this._home) {
-        const down = b.level === 0 || (b.climb && b.floor < FLOOR[1] - 1);
+        const p = this._pib, down = b.level === 0 || (b.climb && b.floor < FLOOR[1] - 1) || (p && (p.level === 0 || (p.climb && p.floor < FLOOR[1] - 1)));
         this.$('hatch').classList.toggle('open', !!down);
-        this.$('bas').classList.toggle('lit', b.level === 0 || !!b.climb || this._cur === 'shelter');
+        this.$('bas').classList.toggle('lit', !!down || this._cur === 'shelter');
       }
       /* одяг, настрій, статус — раз на секунду */
       this._tick -= dt;
       if (this._tick <= 0) {
-        this._tick = 1; const w = this._wx(), s = this._snap || {}, awake = b.state !== 'sleep';
+        this._tick = 1; const w = this._wx(), s = this._snap || {}, awake = b.state !== 'sleep' && b.state !== 'lie';
+        if (this._pib) { const pa = this._pib.state !== 'lie'; this._pib.setWear('scarf', w.cold); this._pib.setWear('sweat', w.hot && pa); this._pib.setWear('xhat', this._isXmas()); this._pib.mood = s.pv != null && s.pv >= (this._cfg.cool_kw || 3) && !s.night ? 'cool' : 'normal'; }
         b.setWear('scarf', w.cold); b.setWear('sweat', w.hot && awake); b.setWear('xhat', this._isXmas());
         b.mood = s.pv != null && s.pv >= (this._cfg.cool_kw || 3) && !s.night ? 'cool' : 'normal';
         this._status();
@@ -1746,6 +1875,7 @@ class TehnikLiveCard extends HTMLElement {
       const onGround = !this._home || b.level === 1;
       const wander = onGround && !b.climb && ((this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && this._cur !== 'shelter') || this._walkScene > 0);
       b.update(dt, wander, this._walkScene || wsp);
+      if (this._pib) this._pibStep(dt);
       if (this._home) { this._drawDark(); this._ballStep(dt); this._vacStep(dt); this._catStep(dt); }
       if (this._cur === 'shelter' && this._sheltered && this.S.talk) { this._radT = (this._radT || 20) - dt; if (this._radT <= 0) { this._radT = 30 + Math.random() * 30; b.say(rnd(['📻 Слухаю новини…', 'Тут тепло і є вода. Чекаємо відбою 💙💛', 'Інтернет через Starlink є 🛰'])); } }
       this._chatter(dt);
