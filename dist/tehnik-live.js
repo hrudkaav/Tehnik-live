@@ -5,12 +5,12 @@
  * Ліцензія: CC BY-NC-SA 4.0
  */
 (() => {
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 const TAG = 'tehnik-live-card';
 const LS = 'tehnik-live:settings';
 const YT = 'https://www.youtube.com/@TEXHiKA2024';
 const MONO = 'https://send.monobank.ua/jar/9TWGTUBwUd';
-const DEF = { leg: 24, size: 100, tcol: 'cyan', talk: true, roam: false, sleep: true, scenes: true, xmas: 'auto' };
+const DEF = { leg: 24, size: 100, tcol: 'cyan', talk: true, roam: false, sleep: true, scenes: true, xmas: 'auto', pylko: true };
 const T_COL = { cyan: '#5ff3ff', amber: '#ffb52e' };
 const C = '#5ff3ff';
 const PRESETS = [['Коротун', 10, 92], ['Класика', 24, 100], ['Довгоногий', 40, 104]];
@@ -46,10 +46,12 @@ const SC = {
   sit: { st: 'sit', dur: 7000, say: ['Посиджу трохи', 'Відпочиваю між кіловатами'] },
   umb: { st: 'umb', dur: 7000, walk: 40, say: ['Дощ надворі, а я з парасолькою. Про всяк випадок ☂'] },
   shiver: { st: 'shiver', dur: 3500, say: ['Бррр… холоднеча ❄'] },
+  coffee: { spot: 'table', st: 'drink', prop: 'cup', dur: 6000, say: ['Ранкова кава… тобто олійка ☕', 'Без кави не прокинутись'] },
+  tv: { spot: 'tv', st: 'tv', dur: 12000, say: ['Що там по телевізору? 📺', 'О, передача про інвертори!'] },
 };
 const FACE_OF = { shock: 'x', dizzy: 'bsod', dance: 'happy', sleep: 'sleepy', tired: 'tired', torch: 'alert', water: 'happy', fix: 'think',
   drink: 'happy', read: 'think', squat: 'angry', sweep: 'normal', wave: 'love', stretch: 'yawn', sit: 'normal', kick: 'happy', flip: 'happy',
-  warn: 'alert', umb: 'happy', alert: 'alert', shiver: 'cold' };
+  warn: 'alert', umb: 'happy', alert: 'alert', shiver: 'cold', climb: 'normal', shelter: 'alert', tv: 'wow' };
 
 const loadS = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch (e) { return { ...DEF }; } };
 const saveS = (s) => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} };
@@ -206,8 +208,16 @@ const BUDDY_CSS = `
 @keyframes wave-f{from{transform:rotate(-135deg)}to{transform:rotate(-165deg)}}
 @keyframes wave-b{from{transform:rotate(135deg)}to{transform:rotate(165deg)}}
 @keyframes tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-.st-sleep .all,.st-read .all,.st-sit .all{transform:translateY(var(--sit,22px))}
-.st-sleep .leg-f,.st-sleep .leg-b,.st-read .leg-f,.st-read .leg-b,.st-sit .leg-f,.st-sit .leg-b{transform:rotate(-84deg)}
+.st-sleep .all,.st-read .all,.st-sit .all,.st-shelter .all,.st-tv .all{transform:translateY(var(--sit,22px))}
+.st-sleep .leg-f,.st-sleep .leg-b,.st-read .leg-f,.st-read .leg-b,.st-sit .leg-f,.st-sit .leg-b,.st-shelter .leg-f,.st-shelter .leg-b,.st-tv .leg-f,.st-tv .leg-b{transform:rotate(-84deg)}
+.st-shelter .arm-f,.st-shelter .arm-b{transform:rotate(-20deg)}
+.st-tv .upper{animation:breathe 3s ease-in-out infinite}
+.st-climb .arm-f{animation:climbA .45s ease-in-out infinite alternate}
+.st-climb .arm-b{animation:climbB .45s ease-in-out infinite alternate}
+.st-climb .leg-f{animation:swing .45s ease-in-out infinite alternate}
+.st-climb .leg-b{animation:swing .45s ease-in-out infinite alternate-reverse}
+@keyframes climbA{from{transform:rotate(-172deg)}to{transform:rotate(-138deg)}}
+@keyframes climbB{from{transform:rotate(138deg)}to{transform:rotate(172deg)}}
 .st-sleep .head{transform:rotate(12deg)}
 .st-sleep .zzz,.st-sleep .cap{display:inline}
 .st-sleep .xhat{display:none}
@@ -260,8 +270,8 @@ const BUDDY_CSS = `
 
 /* ---------- логіка руху ---------- */
 class Buddy {
-  constructor(world, { base = 96, floor = 0 } = {}) {
-    this.world = world; this.base = base; this.floor = floor; this.lift = 0;
+  constructor(world, { base = 96, floor = 0, maxH = 0 } = {}) {
+    this.world = world; this.base = base; this.floor = floor; this.lift = 0; this.maxH = maxH; this.level = 1; this.range = null; this.climb = null;
     this.x = Math.max(4, (world.clientWidth || 300) / 2 - base / 2); this.dir = 1; this.v = 0; this.pv = 0; this.th = 0; this.om = 0;
     this.target = null; this.cb = null; this.speed = 60; this.acc = 160; this.pause = 2; this.state = 'idle'; this.s = 1; this.h = base * 1.4;
     this.prop = ''; this.wear = new Set(); this.mood = 'normal'; this.flashF = null; this.flashT = 0; this.faceName = '';
@@ -273,10 +283,11 @@ class Buddy {
   }
   get W() { return this.world.clientWidth || 300; }
   shape(S) {
-    this.Lg = S.leg; this.s = S.size / 100; this.d = S.leg - 24; const d = this.d; this.Y = (n) => +(n - d).toFixed(1);
+    this.Lg = S.leg; this.d = S.leg - 24; const d = this.d; this.Y = (n) => +(n - d).toFixed(1);
     this.flip.innerHTML = bipSVG(S.leg, T_COL[S.tcol] || T_COL.cyan, this.uid);
     this.faceEl = this.flip.querySelector('.face'); this.antEl = this.flip.querySelector('.antg'); this.faceName = '';
     this.h = this.base * (140 + d) / 100;
+    this.s = S.size / 100; if (this.maxH) this.s = Math.min(this.s, this.maxH / this.h);
     this.el.style.width = this.base + 'px'; this.el.style.height = this.h + 'px';
     this.el.style.setProperty('--sit', (S.leg * 0.92) + 'px');
   }
@@ -286,18 +297,23 @@ class Buddy {
     if (this.jumpT > performance.now()) c += ' jump';
     if (c !== this._c) { this._c = c; this.el.className = c; }
   }
-  setState(s) { this.state = s; this.cls(); }
+  setState(s) { if (this.climb && s !== 'climb') { this.afterClimb = s; return; } this.state = s; this.cls(); }
+  startClimb(to, cb) { this.afterClimb = this.state === 'climb' ? 'idle' : this.state; this.target = null; this.cb = null; this.v = 0; this.climb = { to, cb }; this.state = 'climb'; this.cls(); }
   setProp(p) { this.prop = p || ''; this.cls(); }
   setWear(w, on) { if (!!on === this.wear.has(w)) return; on ? this.wear.add(w) : this.wear.delete(w); this.cls(); }
   flash(f, ms) { this.flashF = f; this.flashT = performance.now() + ms; }
   lookAt(x, ms = 2000, y = 0) { this.look = { x, y, t: performance.now() + ms }; }
-  goTo(x, cb, speed) { this.target = Math.max(2, Math.min(this.W - this.base - 2, x)); this.cb = cb || null; this.speed = speed || 60; }
+  goTo(x, cb, speed) { const r = this.range || [2, this.W - this.base - 2]; this.target = clamp(x, r[0], r[1]); this.cb = cb || null; this.speed = speed || 60; }
   stop() { this.target = null; this.cb = null; }
   say(t, ms = 3200) { this.bub.textContent = t; this.bub.classList.add('show'); clearTimeout(this.bt); this.bt = setTimeout(() => this.bub.classList.remove('show'), ms); }
   jump() { this.jumpT = performance.now() + 560; this.cls(); setTimeout(() => this.cls(), 600); }
   update(dt, wander, wspeed) {
     const now = performance.now();
-    if (this.target !== null) {
+    if (this.climb) {
+      const c = this.climb, dd = c.to - this.floor, step = 46 * dt;
+      if (Math.abs(dd) <= step) { this.floor = c.to; this.climb = null; this.state = this.afterClimb || 'idle'; this.cls(); c.cb && c.cb(); }
+      else this.floor += Math.sign(dd) * step;
+    } else if (this.target !== null) {
       const dx = this.target - this.x, ad = Math.abs(dx);
       if (ad < 1.5 && Math.abs(this.v) < 25) { this.x = this.target; this.v = 0; const cb = this.cb; this.stop(); cb && cb(); }
       else { const des = Math.sign(dx) * Math.min(this.speed, Math.sqrt(2 * this.acc * ad)); this.v += (des - this.v) * Math.min(1, dt * 5); }
@@ -308,14 +324,14 @@ class Buddy {
         if (this.pause <= 0) {
           const slow = wspeed < 35;
           this.pause = slow ? 4 + Math.random() * 5 : 2.5 + Math.random() * 4;
-          this.goTo(Math.random() * (this.W - this.base), null, wspeed);
+          const r = this.range || [2, this.W - this.base - 2]; this.goTo(r[0] + Math.random() * (r[1] - r[0]), null, wspeed);
         }
       }
     }
     if (Math.abs(this.v) > 4) this.dir = Math.sign(this.v);
     this.x += this.v * dt;
-    const mx = this.W - this.base - 2;
-    if (this.x < 2 || this.x > mx) { this.x = clamp(this.x, 2, mx); if (this.target === null) this.v = 0; }
+    const rg = this.range || [2, this.W - this.base - 2];
+    if (!this.climb && (this.x < rg[0] - 1 || this.x > rg[1] + 1) && this.target === null) { this.x = clamp(this.x, rg[0], rg[1]); this.v = 0; }
     /* антена на пружині */
     const a = (this.v - this.pv) / Math.max(dt, 0.001); this.pv = this.v;
     this.om += (-110 * this.th - 7 * this.om - a * 0.05) * dt;
@@ -354,26 +370,36 @@ class Buddy {
 const CARD_CSS = `
 :host{display:block}
 ha-card{position:relative;overflow:hidden;padding:0}
-.scene{position:relative;height:300px;overflow:hidden;user-select:none;-webkit-user-select:none}
+.scene{position:relative;height:352px;overflow:hidden;user-select:none;-webkit-user-select:none}
 .paused *,.paused *::before,.paused *::after{animation-play-state:paused!important}
-.sky{position:absolute;inset:0;background:linear-gradient(#7cc4ff,#cfeaff);transition:background 1.5s}
+.sky{position:absolute;inset:0;background:linear-gradient(#6fbcf7,#cfeaff);transition:background 2s}
+.twi .sky{background:linear-gradient(#3b4f8f,#c98aa3 55%,#ffcf9a)}
 .night .sky{background:linear-gradient(#0a1430,#1d2c52)}
 .w-rain .sky,.w-storm .sky,.w-snow .sky{background:linear-gradient(#8a9aae,#c7d1dc)}
 .night.w-rain .sky,.night.w-storm .sky,.night.w-snow .sky{background:linear-gradient(#0b1220,#26324a)}
-.sun{position:absolute;right:64px;top:14px;width:34px;height:34px;border-radius:50%;background:#ffd84d;box-shadow:0 0 24px #ffd84d;transition:all 1.5s}
-.night .sun{background:transparent;box-shadow:-8px 6px 0 0 #ffe9a8}
+.sun,.moon{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;transition:left 3s,top 3s,opacity 2s}
+.sun{background:#ffd84d;box-shadow:0 0 24px #ffd84d}
+.twi .sun{background:#ffb35c;box-shadow:0 0 30px #ff9a5c}
+.moon{box-shadow:-7px 5px 0 0 #ffe9a8;opacity:0}
+.night .moon{opacity:1}.night .sun{opacity:0}
 .w-rain .sun,.w-storm .sun,.w-snow .sun,.w-cloudy .sun{opacity:.35}
-.stars{position:absolute;inset:0 0 50% 0;opacity:0;transition:opacity 1.5s;background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 30% 8%,#fff 50%,transparent),radial-gradient(1px 1px at 70% 30%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 85% 12%,#fff 50%,transparent),radial-gradient(1px 1px at 55% 18%,#fff 50%,transparent),radial-gradient(1px 1px at 6% 40%,#fff 50%,transparent)}
+.stars{position:absolute;inset:0 0 40% 0;opacity:0;transition:opacity 2s;background-image:radial-gradient(1.5px 1.5px at 12% 20%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 30% 8%,#fff 50%,transparent),radial-gradient(1px 1px at 70% 30%,#fff 50%,transparent),radial-gradient(1.5px 1.5px at 85% 12%,#fff 50%,transparent),radial-gradient(1px 1px at 55% 18%,#fff 50%,transparent),radial-gradient(1px 1px at 6% 40%,#fff 50%,transparent),radial-gradient(1px 1px at 92% 34%,#fff 50%,transparent)}
 .night .stars{opacity:1}
 .night.w-rain .stars,.night.w-storm .stars,.night.w-snow .stars,.night.w-cloudy .stars{opacity:.2}
 .clouds{position:absolute;inset:0;pointer-events:none;display:none}
 .w-cloudy .clouds,.w-rain .clouds,.w-storm .clouds,.w-snow .clouds{display:block}
 .clouds b{position:absolute;top:18px;width:70px;height:22px;border-radius:20px;background:#eef3f8;opacity:.9;animation:drift 40s linear infinite}
 .clouds b::before{content:"";position:absolute;left:14px;top:-12px;width:34px;height:28px;border-radius:50%;background:inherit}
-.clouds b:nth-child(2){top:40px;width:56px;animation-duration:55s;animation-delay:-20s}
+.clouds b:nth-child(2){top:46px;width:56px;animation-duration:55s;animation-delay:-20s}
 .w-rain .clouds b,.w-storm .clouds b{background:#9aa6b4}
 .night .clouds b{background:#3a4458}
 @keyframes drift{from{left:-90px}to{left:105%}}
+.bird{position:absolute;left:-30px;top:60px;width:16px;height:8px;display:none;z-index:2}
+.bird.fly{display:block;animation:birdF 4s linear forwards}
+.bird::before,.bird::after{content:"";position:absolute;top:2px;width:8px;height:5px;border:2px solid #2b3445;border-color:#2b3445 transparent transparent transparent;border-radius:50% 50% 0 0;animation:flap .25s infinite alternate}
+.bird::before{left:0}.bird::after{left:7px}
+@keyframes flap{to{transform:scaleY(-.6)}}
+@keyframes birdF{0%{left:-30px;top:70px}50%{top:40px}100%{left:110%;top:60px}}
 .precip{position:absolute;inset:0;pointer-events:none;display:none}
 .w-rain .precip,.w-storm .precip{display:block;background:repeating-linear-gradient(105deg,transparent 0 9px,rgba(220,232,255,.55) 9px 10px);background-size:30px 30px;animation:rain .35s linear infinite}
 @keyframes rain{to{background-position:-8px 30px}}
@@ -383,82 +409,174 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9}
 .w-storm .flash{animation:thunder 7s infinite}
 @keyframes thunder{0%,90%,94%,100%{opacity:0}91%,95%{opacity:.6}}
-.ground{position:absolute;left:0;right:0;bottom:0;height:24px;background:#5f9e4a;transition:background 1.5s}
-.night .ground{background:#25402a}
-.w-snow .ground,.xmas .ground{background:#eef3f8}
-.night.w-snow .ground,.night.xmas .ground{background:#9aa8bc}
-.roof{position:absolute;left:3%;right:3%;top:30px;height:64px;width:94%}
-.roof .snowcap{display:none}.w-snow .roof .snowcap,.xmas .roof .snowcap{display:inline}
+.fw{position:absolute;inset:0 0 50% 0;pointer-events:none;z-index:1}
+.fw i{position:absolute;width:4px;height:4px;border-radius:50%;animation:boom 1.2s ease-out forwards}
+@keyframes boom{0%{transform:scale(.2);opacity:1;box-shadow:0 0 0 0 currentColor}100%{transform:scale(1);opacity:0;box-shadow:0 -26px 0 0 currentColor,18px -18px 0 0 currentColor,26px 0 0 0 currentColor,18px 18px 0 0 currentColor,0 26px 0 0 currentColor,-18px 18px 0 0 currentColor,-26px 0 0 0 currentColor,-18px -18px 0 0 currentColor}}
+.soil{position:absolute;left:0;right:0;top:244px;bottom:0;background:linear-gradient(#6b4a32 0 40%,#5a3e2a 40%)}
+.soil::after{content:"";position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20px 18px,#7d5a40 50%,transparent),radial-gradient(3px 3px at 70px 60px,#4a3222 50%,transparent);background-size:90px 80px}
+.grass{position:absolute;left:0;right:0;top:234px;height:12px;background:#5f9e4a;transition:background 2s}
+.grass::before{content:"";position:absolute;left:0;right:0;top:-4px;height:5px;background:repeating-linear-gradient(90deg,transparent 0 3px,#4f8a3c 3px 4px,transparent 4px 7px)}
+.night .grass{background:#2b4a2a}
+.w-snow .grass,.s-winter .grass{background:#eef3f8}.w-snow .grass::before,.s-winter .grass::before{display:none}
+.night.w-snow .grass,.night.s-winter .grass{background:#9aa8bc}
+.flowers{position:absolute;left:0;right:0;top:229px;height:8px;display:none;background-image:radial-gradient(2.5px 2.5px at 8px 4px,#ffd84d 50%,transparent),radial-gradient(2.5px 2.5px at 22px 3px,#ff6b9d 50%,transparent),radial-gradient(2.5px 2.5px at 33px 5px,#fff 50%,transparent);background-size:44px 8px}
+.s-spring .flowers,.s-summer .flowers{display:block}
+.tree{position:absolute;left:86%;top:132px;width:78px;height:108px}
+.tree svg{width:100%;height:100%;overflow:visible}
+.tree .crown{transform-box:view-box;transform-origin:36px 104px;animation:sway var(--swd,4s) ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(calc(var(--sw,1.5deg) * -1))}to{transform:rotate(var(--sw,1.5deg))}}
+.tree .bl,.tree .ap,.tree .wb{display:none}
+.s-spring .tree .bl,.s-summer .tree .ap,.s-winter .tree .wb{display:inline}
+.s-autumn .tree .cr{fill:#d9822b}.s-autumn .tree .cr2{fill:#c4621f}
+.s-winter .tree .cr,.s-winter .tree .cr2{display:none}
+.leaves{position:absolute;left:84%;top:150px;width:60px;height:90px;display:none;pointer-events:none}
+.s-autumn .leaves{display:block}
+.leaves i{position:absolute;top:0;width:6px;height:4px;border-radius:4px 0;background:#d9822b;animation:leaf 5s linear infinite}
+.leaves i:nth-child(2){left:20px;animation-delay:-1.6s;background:#c4621f}.leaves i:nth-child(3){left:38px;animation-delay:-3.1s}.leaves i:nth-child(4){left:52px;animation-delay:-4.2s;background:#e8b23a}
+@keyframes leaf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(-18px,92px) rotate(300deg);opacity:0}}
+.fence{position:absolute;left:89%;right:0;top:212px;height:24px;background:repeating-linear-gradient(90deg,#f3e6cc 0 6px,transparent 6px 11px);border-top:3px solid transparent}
+.fence::before,.fence::after{content:"";position:absolute;left:0;right:0;height:3px;background:#e2d2b0}
+.fence::before{top:5px}.fence::after{top:15px}
+.snowman{position:absolute;left:91%;top:206px;width:22px;height:30px;display:none}
+.s-winter .snowman{display:block}
+.snowman::before{content:"";position:absolute;left:3px;bottom:0;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:inset -2px -2px 0 #d6e0ea}
+.snowman::after{content:"";position:absolute;left:6px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:inset -2px -2px 0 #d6e0ea,0 -3px 0 -1px #2b3445}
+.pole{position:absolute;left:3%;top:128px;width:4px;height:108px;background:#6b5a48}
+.pole::before{content:"";position:absolute;left:-7px;top:6px;width:18px;height:3px;background:#6b5a48}
+.bush{position:absolute;left:0;top:220px;width:30px;height:18px;border-radius:15px 15px 4px 4px;background:#4c9a4f}
+.s-winter .bush{background:#dfe8ee}
+.roof{position:absolute;left:4%;width:92%;top:0;height:132px}
+.roof .snowcap{display:none}.w-snow .roof .snowcap,.xmas .roof .snowcap,.s-winter .roof .snowcap{display:inline}
 .roof .pvg{opacity:var(--pvg,0);transition:opacity 2s}
-.beacon{position:absolute;left:calc(3% + 94% * .78);top:21px;width:12px;height:10px;border-radius:6px 6px 2px 2px;display:none;z-index:3}
+.vane{position:absolute;left:50%;top:1px;width:22px;margin-left:-11px;height:16px;z-index:1}
+.vane svg{width:100%;height:100%;overflow:visible}
+.vane .vr{transform-box:fill-box;transform-origin:center;animation:vspin var(--vs,6s) linear infinite}
+@keyframes vspin{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.smk{position:absolute;left:68.5%;top:6px;width:20px;height:24px;pointer-events:none;display:none}
+.night .smk,.s-winter .smk,.w-snow .smk{display:block}
+.smk i{position:absolute;left:4px;bottom:0;width:9px;height:9px;border-radius:50%;background:#d7dde5;opacity:0;animation:smoke 3s ease-out infinite}
+.smk i:nth-child(2){animation-delay:1s}.smk i:nth-child(3){animation-delay:2s}
+@keyframes smoke{0%{transform:translate(0,0) scale(.5);opacity:.8}100%{transform:translate(10px,-22px) scale(1.4);opacity:0}}
+.beacon{position:absolute;left:68%;top:22px;width:12px;height:10px;border-radius:6px 6px 2px 2px;display:none;z-index:3}
 .al-red .beacon{display:block;background:#ff3b3b;color:#ff3b3b;animation:bcn .7s infinite}
 .al-yel .beacon{display:block;background:#ffc928;color:#ffc928;animation:bcn 1.4s infinite}
 @keyframes bcn{50%{box-shadow:0 0 18px 7px currentColor}}
-.tsign{position:absolute;left:50%;top:58px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:2px solid var(--tl,#5ff3ff);background:#14202e;color:var(--tl,#5ff3ff);font:700 16px/26px sans-serif;text-align:center;padding:0;cursor:pointer;box-shadow:0 0 10px var(--tl,#5ff3ff);animation:pulse 2.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
-@keyframes pulse{50%{box-shadow:0 0 18px var(--tl,#5ff3ff);opacity:1}0%,100%{opacity:.75}}
-.fw{position:absolute;inset:0 0 40% 0;pointer-events:none}
-.fw i{position:absolute;width:4px;height:4px;border-radius:50%;animation:boom 1.2s ease-out forwards}
-@keyframes boom{0%{transform:scale(.2);opacity:1;box-shadow:0 0 0 0 currentColor}100%{transform:scale(1);opacity:0;box-shadow:0 -26px 0 0 currentColor,18px -18px 0 0 currentColor,26px 0 0 0 currentColor,18px 18px 0 0 currentColor,0 26px 0 0 currentColor,-18px 18px 0 0 currentColor,-26px 0 0 0 currentColor,-18px -18px 0 0 currentColor}}
-.house{position:absolute;left:6%;right:6%;top:92px;bottom:22px;background:#8a5a3c;border-radius:2px;padding:6px 6px 0}
-.room{position:relative;width:100%;height:100%;overflow:hidden;background:repeating-linear-gradient(90deg,#f6ead3 0 14px,#f1e2c6 14px 28px);transition:filter 1s}
-.night .room{background:repeating-linear-gradient(90deg,#d9c9ab 0 14px,#d2c09f 14px 28px)}
-.al-red .room{filter:brightness(.82) saturate(.8)}
-.floorb{position:absolute;left:0;right:0;bottom:0;height:14px;background:repeating-linear-gradient(90deg,#a0703f 0 38px,#93653a 38px 40px);z-index:1}
-.win{position:absolute;left:40%;top:12%;width:20%;max-width:90px;height:34%;border:4px solid #fff;border-radius:3px;box-shadow:0 0 0 2px #8a5a3c;background:linear-gradient(#7cc4ff,#cfeaff);overflow:hidden;transition:background 1.5s}
+.tsign{position:absolute;left:50%;top:40px;width:30px;height:30px;margin-left:-15px;border-radius:50%;border:3px solid #8a5a3c;background:#14202e;color:var(--tl,#5ff3ff);font:700 15px/24px sans-serif;text-align:center;padding:0;cursor:pointer;box-shadow:0 0 10px var(--tl,#5ff3ff);animation:pulse 2.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent;z-index:2}
+@keyframes pulse{50%{box-shadow:0 0 18px var(--tl,#5ff3ff);opacity:1}0%,100%{opacity:.8}}
+.abed{position:absolute;left:37%;width:15%;top:106px;height:18px;z-index:2}
+.abed .hb{position:absolute;left:0;bottom:0;width:6px;height:26px;border-radius:3px 3px 0 0;background:#6b4429}
+.abed .mt{position:absolute;left:4px;right:2px;bottom:4px;height:10px;border-radius:3px;background:#fff}
+.abed .pw{position:absolute;left:8px;bottom:12px;width:18px;height:7px;border-radius:5px;background:#e8eefc}
+.abed .lg{position:absolute;left:4px;right:2px;bottom:0;height:4px;background:#6b4429}
+.nl{position:absolute;left:34%;top:114px;width:8px;height:10px;border-radius:4px 4px 1px 1px;background:#ffe9a8;opacity:.25;z-index:2}
+.sleeping .nl{opacity:1;box-shadow:0 0 22px 10px rgba(255,220,140,.35)}
+.blanket{position:absolute;top:108px;height:13px;border-radius:7px 7px 3px 3px;background:repeating-linear-gradient(45deg,#5b7bd5 0 7px,#6c8be0 7px 14px);z-index:4;display:none}
+.blanket.on{display:block}
+.ladu{position:absolute;left:55%;width:5%;top:122px;height:110px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;background:repeating-linear-gradient(180deg,transparent 0 11px,#8a5a3c 11px 14px)}
+.ladd{position:absolute;left:30.5%;width:5%;top:236px;height:104px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;background:repeating-linear-gradient(180deg,transparent 0 11px,#8a5a3c 11px 14px)}
+.gf{position:absolute;left:11%;right:11%;top:132px;height:100px;border-left:8px solid #c96f4a;border-right:8px solid #c96f4a;background:repeating-linear-gradient(90deg,#f6ead3 0 14px,#f0e0c3 14px 28px);transition:filter 1s}
+.gf::before,.gf::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,transparent 0 10px,#a5553a 10px 11px)}
+.gf::before{left:-8px}.gf::after{right:-8px}
+.night .gf{background:repeating-linear-gradient(90deg,#d9c9ab 0 14px,#d2c09f 14px 28px)}
+.night.lamp .gf{background:repeating-linear-gradient(90deg,#f1dfba 0 14px,#ead4ad 14px 28px)}
+.al-red .gf{filter:brightness(.85) saturate(.8)}
+.slab{position:absolute;left:11%;right:11%;top:232px;height:8px;background:#a0703f;z-index:1}
+.found{position:absolute;left:11%;right:11%;top:240px;height:12px;background:#9a958c}
+.hatch{position:absolute;left:29.5%;width:7%;top:232px;height:8px;background:#6b4429;border:1px solid #4a2f1c;z-index:2;box-sizing:border-box}
+.hatch.open{background:#111}
+.hatch.open::after{content:"";position:absolute;left:-4px;bottom:6px;width:4px;height:22px;background:#6b4429;border-radius:2px}
+.bas{position:absolute;left:22%;right:22%;top:248px;height:96px;background:#b9b4aa;border:4px solid #8d877c;box-sizing:border-box;transition:filter 1s;filter:brightness(.6)}
+.bas.lit{filter:none}
+.bas .bl{position:absolute;left:58%;top:0;width:2px;height:10px;background:#555}
+.bas .bb{position:absolute;left:calc(58% - 5px);top:10px;width:12px;height:12px;border-radius:50%;background:#ffd84d}
+.bas.lit .bb{box-shadow:0 0 40px 18px rgba(255,220,120,.4)}
+.bas .bench{position:absolute;left:55%;width:22%;bottom:12px;height:5px;background:#8a5a3c}
+.bas .bench::before,.bas .bench::after{content:"";position:absolute;top:5px;width:4px;height:12px;background:#8a5a3c}
+.bas .bench::before{left:3px}.bas .bench::after{right:3px}
+.bas .shelf{position:absolute;left:4%;width:16%;top:36px;height:4px;background:#8a5a3c}
+.bas .shelf i{position:absolute;bottom:4px;width:6px;height:13px;border-radius:2px;background:#7cc4ff}
+.bas .shelf i:nth-child(2){left:9px}.bas .shelf i:nth-child(3){left:18px;background:#e2483d;width:8px;height:10px}
+.shl{position:absolute;left:50%;top:262px;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:3px 7px;border-radius:8px;white-space:nowrap;z-index:6;display:none}
+.shl.on{display:block}
+.inv{position:absolute;left:13%;width:8%;min-width:26px;top:142px;height:38px;border-radius:4px;background:#e9edf2;border:1px solid #9aa8ba;box-sizing:border-box;z-index:2;cursor:pointer;transition:box-shadow .2s,background .2s}
+.inv .isc{margin:3px;height:15px;border-radius:2px;background:#0c2a1f;color:#7dff9a;font:700 7px/7.5px monospace;text-align:center;overflow:hidden;white-space:nowrap;padding-top:.5px}
+.inv .il{display:flex;gap:3px;justify-content:center;margin-top:5px}
+.inv .il i{width:4px;height:4px;border-radius:50%;background:#49d16b}.inv .il i:nth-child(2){background:#ffc928}
+.out .inv .il i:first-child{background:#ff5a5a}
+.inv.zap{background:#ffe066;box-shadow:0 0 28px 6px #ffd84d;animation:flick .1s infinite}
+@keyframes flick{50%{opacity:.4}}
+.bat{position:absolute;left:21.5%;width:6%;min-width:20px;top:186px;height:46px;border-radius:3px;background:#3d4a5c;z-index:2;cursor:pointer;overflow:hidden}
+.bat b{position:absolute;left:3px;right:3px;bottom:3px;height:calc((100% - 6px) * var(--soc,.7));background:#49d16b;border-radius:1px;transition:height 2s}
+.bat.low b{background:#ff5a5a}
+.bat.chg b{background:linear-gradient(0deg,#49d16b 0 60%,#9dffb4 80%,#49d16b);background-size:100% 30px;animation:chg 1s linear infinite}
+@keyframes chg{from{background-position:0 30px}to{background-position:0 0}}
+.bat::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(180deg,transparent 0 13px,#3d4a5c 13px 15px)}
+.tv{position:absolute;left:29%;width:9%;min-width:30px;top:162px;height:22px;border-radius:2px;background:#1b2738;border:2px solid #2b3445;box-sizing:border-box;z-index:2;cursor:pointer}
+.tv.on{animation:tvf 1.2s steps(4) infinite}
+@keyframes tvf{0%{background:#5ff3ff}25%{background:#7dff9a}50%{background:#ff6b9d}75%{background:#ffd84d}}
+.tv.on+.tvg{display:block}
+.tvg{position:absolute;left:24%;top:150px;width:22%;height:82px;background:radial-gradient(ellipse at 40% 25%,rgba(150,220,255,.28),transparent 70%);display:none;pointer-events:none;z-index:1}
+.clock{position:absolute;left:31%;top:137px;width:20px;height:20px;z-index:2;cursor:pointer}
+.win{position:absolute;left:40%;top:146px;width:13%;max-width:80px;height:40px;border:4px solid #fff;border-radius:3px;box-shadow:0 0 0 2px #8a5a3c;background:linear-gradient(#6fbcf7,#cfeaff);overflow:hidden;transition:background 2s;z-index:1;cursor:pointer;box-sizing:content-box}
 .win::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff}
+.twi .win{background:linear-gradient(#3b4f8f,#ffcf9a)}
 .night .win{background:linear-gradient(#0a1430,#1d2c52)}
 .w-rain .win,.w-storm .win,.w-snow .win{background:linear-gradient(#8a9aae,#c7d1dc)}
 .night.w-rain .win,.night.w-storm .win,.night.w-snow .win{background:linear-gradient(#0b1220,#26324a)}
 .win i{position:absolute;inset:0;display:none}
 .w-rain .win i,.w-storm .win i{display:block;background:repeating-linear-gradient(105deg,transparent 0 6px,rgba(255,255,255,.6) 6px 7px);background-size:20px 20px;animation:rain .35s linear infinite}
 .w-snow .win i{display:block;background-image:radial-gradient(1.5px 1.5px at 6px 6px,#fff 50%,transparent);background-size:16px 16px;animation:snow 3s linear infinite}
-.clock{position:absolute;left:13%;top:9%;width:26px;height:26px;z-index:1}
-.fan{position:absolute;left:69%;top:0;width:46px;margin-left:-23px;z-index:2}
-.fan svg{display:block;width:46px;height:24px;overflow:visible}
-.fan .bl{transform-box:view-box;transform-origin:23px 13px;animation:fanS var(--fan,1.4s) linear infinite}
-.fan .bl2{animation-delay:calc(var(--fan,1.4s) / -2)}
-.fan.stop .bl{animation-play-state:paused}
+.fan{position:absolute;left:47%;top:132px;width:44px;margin-left:-22px;z-index:2;cursor:pointer}
+.fan svg{display:block;width:44px;height:22px;overflow:visible}
+.fan .fb{transform-box:view-box;transform-origin:22px 12px;animation:fanS var(--fan,1.4s) linear infinite}
+.fan .fb2{animation-delay:calc(var(--fan,1.4s) / -2)}
+.fan.stop .fb{animation-play-state:paused}
 @keyframes fanS{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
-.fan s{position:absolute;left:17px;top:20px;width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff6c8,rgba(255,220,120,0));opacity:0;transition:opacity .6s}
-.night .fan s{opacity:1;box-shadow:0 0 60px 30px rgba(255,220,120,.35)}
-.out .fan s{opacity:0;box-shadow:none}
-.panel{position:absolute;right:5%;top:10%;width:40px;height:54px;border-radius:4px;background:#cfd6df;border:3px solid #8e99a8;z-index:1;transition:box-shadow .2s,background .2s}
-.panel .pd{margin:5px 4px 0;height:14px;background:#0c2a1f;color:#7dff9a;font:700 8px/14px monospace;text-align:center;border-radius:2px;overflow:hidden;white-space:nowrap}
-.panel .pl{width:6px;height:6px;border-radius:50%;background:#49d16b;margin:6px auto 0}
-.out .panel .pl{background:#ff5a5a}
-.panel.zap{background:#ffe066;box-shadow:0 0 28px 6px #ffd84d;animation:flick .1s infinite}
-.plant{position:absolute;left:34%;bottom:14px;width:22px;height:46px;z-index:2}
-.plant .pot{position:absolute;bottom:0;left:3px;width:16px;height:12px;background:#b5562f;border-radius:1px 1px 4px 4px}
-.plant svg{position:absolute;bottom:11px;left:0;width:22px;height:34px;transform-origin:50% 100%;transform:scale(var(--grow,.6));transition:transform 3s}
+.fan s{position:absolute;left:16px;top:18px;width:12px;height:12px;border-radius:50%;background:#fff6c8;opacity:.25;transition:opacity .6s}
+.lamp .fan s{opacity:1;box-shadow:0 0 60px 30px rgba(255,220,120,.35)}
+.plant{position:absolute;left:52%;top:190px;width:20px;height:42px;z-index:2;cursor:pointer}
+.plant .pot{position:absolute;bottom:0;left:3px;width:14px;height:11px;background:#b5562f;border-radius:1px 1px 4px 4px}
+.plant svg{position:absolute;bottom:10px;left:0;width:20px;height:31px;transform-origin:50% 100%;transform:scale(var(--grow,.6));transition:transform 3s}
 .plant.wig svg{animation:wig .5s ease-in-out 4}
 @keyframes wig{25%{transform:scale(var(--grow,.6)) rotate(-6deg)}75%{transform:scale(var(--grow,.6)) rotate(6deg)}}
-.tree{position:absolute;left:61%;bottom:14px;width:34px;height:60px;z-index:2;display:none}
-.xmas .tree{display:block}
-.tree svg{width:100%;height:100%;overflow:visible}
-.tree .lt{animation:antblink 1.2s infinite}.tree .lt:nth-of-type(2n){animation-delay:.4s}.tree .lt:nth-of-type(3n){animation-delay:.8s}
-.hatch{position:absolute;left:78%;bottom:3px;width:38px;height:8px;margin-left:-19px;background:#6b4429;border:1px solid #4a2f1c;border-radius:2px;z-index:2}
-.hatch.open{background:#111}
-.hatch.open::after{content:"";position:absolute;left:-3px;bottom:5px;width:4px;height:24px;background:#6b4429;border-radius:2px}
-.shl{position:absolute;left:78%;bottom:16px;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:3px 7px;border-radius:8px;white-space:nowrap;z-index:6;display:none}
-.shl.on{display:block}
-.bucket{position:absolute;left:49%;bottom:14px;width:16px;height:12px;background:#9aa3b2;border-radius:0 0 4px 4px;z-index:2;display:none}
-.drip{position:absolute;left:calc(49% + 6px);top:0;width:4px;height:6px;border-radius:50%;background:#7cc4ff;z-index:2;display:none;animation:dripA 1.6s linear infinite}
+.xtree{position:absolute;left:40%;top:184px;width:28px;height:48px;z-index:2;display:none}
+.xmas .xtree{display:block}
+.xtree svg{width:100%;height:100%;overflow:visible}
+.xtree .lt{animation:antblink 1.2s infinite}.xtree .lt:nth-of-type(2n){animation-delay:.4s}.xtree .lt:nth-of-type(3n){animation-delay:.8s}
+.table{position:absolute;left:64%;width:10%;top:208px;height:24px;z-index:2}
+.table::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:#8a5a3c;border-radius:1px}
+.table::after{content:"";position:absolute;left:3px;right:3px;top:4px;bottom:0;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c}
+.table i{position:absolute;left:40%;top:-7px;width:6px;height:7px;border-radius:0 0 2px 2px;background:#fff}
+.fridge{position:absolute;left:78.5%;width:8%;min-width:24px;top:178px;height:54px;border-radius:3px;background:#dfe6ee;border:1px solid #9aa8ba;box-sizing:border-box;z-index:2;cursor:pointer}
+.fridge::before{content:"";position:absolute;left:0;right:0;top:18px;height:1px;background:#9aa8ba}
+.fridge::after{content:"";position:absolute;left:3px;top:6px;width:2px;height:8px;background:#9aa8ba;box-shadow:0 18px 0 #9aa8ba}
+.dock{position:absolute;left:74%;top:224px;width:8px;height:8px;border-radius:2px 2px 0 0;background:#3d4a5c;z-index:2}
+.dock::after{content:"";position:absolute;left:2px;top:2px;width:4px;height:3px;border-radius:2px;background:#49d16b;animation:antblink 1.6s infinite}
+.vac{position:absolute;left:0;top:222px;width:22px;height:10px;z-index:2;cursor:pointer;display:none}
+.vac.on{display:block}
+.vac::before{content:"";position:absolute;inset:0;border-radius:11px 11px 3px 3px;background:#2b3445;box-shadow:inset 0 -3px 0 #1b2230}
+.vac::after{content:"";position:absolute;left:12px;top:2px;width:4px;height:3px;border-radius:2px;background:#5ff3ff;animation:antblink 1s infinite}
+.vac.dk::after{background:#49d16b}
+.bucket{position:absolute;left:50%;top:220px;width:14px;height:12px;background:#9aa3b2;border-radius:0 0 4px 4px;z-index:2;display:none}
+.drip{position:absolute;left:calc(50% + 5px);top:132px;width:4px;height:6px;border-radius:50%;background:#7cc4ff;z-index:2;display:none;animation:dripA 1.6s linear infinite}
 .w-rain .bucket,.w-storm .bucket,.w-rain .drip,.w-storm .drip{display:block}
-@keyframes dripA{from{transform:translateY(0)}to{transform:translateY(150px);opacity:.3}}
-.ball{position:absolute;left:0;bottom:13px;width:14px;height:14px;z-index:2}
-.bed{position:absolute;left:3%;bottom:14px;width:30%;max-width:130px;height:30px;z-index:2}
-.bed .hb{position:absolute;left:0;bottom:0;width:8px;height:44px;border-radius:4px 4px 0 0;background:#6b4429}
-.bed .ft{position:absolute;right:0;bottom:0;width:6px;height:26px;border-radius:3px 3px 0 0;background:#6b4429}
-.bed .mt{position:absolute;left:6px;right:4px;bottom:6px;height:14px;border-radius:4px;background:#fff}
-.bed .pw{position:absolute;left:10px;bottom:18px;width:24px;height:10px;border-radius:6px;background:#e8eefc}
-.blanket{position:absolute;bottom:20px;height:20px;border-radius:8px 8px 4px 4px;background:repeating-linear-gradient(45deg,#5b7bd5 0 8px,#6c8be0 8px 16px);z-index:4;display:none}
-.blanket.on{display:block}
+@keyframes dripA{from{transform:translateY(0)}to{transform:translateY(86px);opacity:.3}}
+.ball{position:absolute;left:0;top:220px;width:12px;height:12px;z-index:2;cursor:pointer}
+.flows{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.flows path{fill:none;stroke-linecap:round}
+.flows .w{stroke:#3d4a5c;stroke-width:2;opacity:.55}
+.flows .d{stroke-width:2.4;stroke-dasharray:2 9;display:none;animation:flow .7s linear infinite}
+.flows .d.rev{animation-direction:reverse}
+.flows .d.on{display:inline}
+@keyframes flow{to{stroke-dashoffset:-11}}
+.out .flows .gw{stroke:#ff5a5a;stroke-dasharray:4 4;opacity:.8}
 canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
-.away{position:absolute;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-size:15px;color:#3b2a1a;text-align:center;padding:8px}
+.away{position:absolute;left:11%;right:11%;top:132px;height:100px;z-index:7;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#3b2a1a;text-align:center;padding:6px;background:rgba(246,234,211,.85)}
 .away.on{display:flex}
 .btn{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color,#222);cursor:pointer}
 .btn.on{background:var(--primary-color,#03a9f4);color:#fff;border-color:transparent}
 .gear{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.75);color:#333;cursor:pointer;z-index:8;display:flex;align-items:center;justify-content:center;padding:0}
+.film .status{display:none}.film .gear{opacity:.12}
 .status{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 12px;font-size:14px;color:var(--primary-text-color)}
 .status .mood{color:var(--secondary-text-color);flex-basis:100%;font-size:13px}
 .sheet{position:relative;z-index:20;color:var(--primary-text-color);padding:12px 14px 16px}
@@ -483,8 +601,29 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events
 .eggc .row{justify-content:center;margin:10px 0}
 `;
 
-const ROOF_SVG = `<svg class="roof" viewBox="0 0 100 60" preserveAspectRatio="none"><rect x="74" y="4" width="8" height="30" fill="#7a3a28"/><polygon points="0,60 50,0 100,60" fill="#b8492f"/><polygon points="13,60 50,14 87,60" fill="#5c3424"/><polygon points="58,11 80,37.5 80,49 58,22.5" fill="#1d3557" stroke="#9aa8ba" stroke-width=".4"/><path d="M63.5 17.6v11.4M69 24.2v11.4M74.5 30.8v11.4M58 16.8l22 26.4" stroke="#9aa8ba" stroke-width=".3" fill="none"/><polygon class="pvg" points="58,11 80,37.5 80,49 58,22.5" fill="#7fd3ff"/><polygon class="snowcap" points="0,60 50,0 100,60 96,60 50,5 4,60" fill="#fff"/><rect class="snowcap" x="73.5" y="2.5" width="9" height="3" rx="1.5" fill="#fff"/></svg>`;
-const TREE_SVG = `<svg viewBox="0 0 34 60"><rect x="15" y="50" width="4" height="10" fill="#6b4429"/><polygon points="17,6 30,26 4,26" fill="#2e8b57"/><polygon points="17,16 33,40 1,40" fill="#2e8b57"/><polygon points="17,28 34,52 0,52" fill="#277a4c"/><path d="M17 0l1.8 4h4l-3.2 2.4 1.2 4-3.8-2.6-3.8 2.6 1.2-4L11.2 4h4z" fill="#ffd84d"/><circle class="lt" cx="12" cy="22" r="1.6" fill="#ff5a5a"/><circle class="lt" cx="21" cy="24" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="9" cy="36" r="1.6" fill="#ffd84d"/><circle class="lt" cx="24" cy="35" r="1.6" fill="#ff6b9d"/><circle class="lt" cx="16" cy="44" r="1.6" fill="#49d16b"/><circle class="lt" cx="6" cy="48" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="27" cy="48" r="1.6" fill="#ff5a5a"/></svg>`;
+const ROOF_SVG = (u) => `<svg class="roof" viewBox="0 0 100 132" preserveAspectRatio="none"><defs><clipPath id="rc${u}"><polygon points="0,124 50,16 100,124"/></clipPath></defs>
+<rect x="68" y="30" width="6.5" height="40" fill="#9c4a33"/><path d="M68 38h6.5M68 46h6.5M68 54h6.5M68 62h6.5" stroke="#7a3a28" stroke-width=".8" vector-effect="non-scaling-stroke"/><rect x="67" y="27" width="8.5" height="4" fill="#6b3426"/>
+<polygon points="-1,126 50,13 101,126" fill="#7a3a28"/>
+<polygon points="0,124 50,16 100,124" fill="#c2533a"/>
+<g clip-path="url(#rc${u})" stroke="#9c3f2b" stroke-width="1.2" vector-effect="non-scaling-stroke" fill="none"><path vector-effect="non-scaling-stroke" d="M0 28h100M0 36h100M0 44h100M0 52h100M0 60h100M0 68h100M0 76h100M0 84h100M0 92h100M0 100h100M0 108h100M0 116h100"/></g>
+<polygon points="16,91.4 30,61.2 30,74.9 16,104.9" fill="#1d3557" stroke="#c9d3de" stroke-width="1.2" vector-effect="non-scaling-stroke"/>
+<path d="M23 76.3v14.6M16 98.2l14-30.2" stroke="#5b8fc7" stroke-width=".8" vector-effect="non-scaling-stroke" fill="none"/>
+<polygon class="pvg" points="16,91.4 30,61.2 30,74.9 16,104.9" fill="#7fd3ff"/>
+<polygon points="8,124 50,34 92,124" fill="#e6d3b0"/>
+<path d="M29 79V124M50 34V124M71 79V124" stroke="#c9ad85" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+<polygon class="snowcap" points="0,124 50,16 100,124 97,124 50,21 3,124" fill="#fff"/>
+<rect class="snowcap" x="66.5" y="25" width="9.5" height="3" fill="#fff"/>
+<rect x="8" y="124" width="84" height="8" fill="#a0703f"/>
+<rect x="55.4" y="124" width="5.6" height="8" fill="#3a2a1c"/>
+</svg>`;
+const TREE_SVG = `<svg viewBox="0 0 78 108"><rect x="32" y="56" width="8" height="52" fill="#6b4429"/><g class="crown"><g class="wb" stroke="#6b4429" stroke-width="3" fill="none" stroke-linecap="round"><path d="M36 60L20 34M36 56L52 30M36 50V18M26 42L14 40M46 40L60 36"/><path d="M14 33h8M47 29h8M33 17h7" stroke="#fff" stroke-width="3"/></g><circle class="cr" cx="36" cy="36" r="26" fill="#3f8f4a"/><circle class="cr2" cx="18" cy="50" r="15" fill="#357a3f"/><circle class="cr2" cx="56" cy="48" r="16" fill="#357a3f"/><g class="bl" fill="#ffc6dc"><circle cx="24" cy="30" r="3"/><circle cx="44" cy="22" r="3"/><circle cx="50" cy="44" r="3"/><circle cx="16" cy="48" r="3"/><circle cx="34" cy="46" r="3"/></g><g class="ap" fill="#e2483d"><circle cx="26" cy="34" r="3"/><circle cx="46" cy="28" r="3"/><circle cx="40" cy="48" r="3"/><circle cx="56" cy="52" r="3"/></g></g></svg>`;
+const XTREE_SVG = `<svg viewBox="0 0 34 60"><rect x="15" y="50" width="4" height="10" fill="#6b4429"/><polygon points="17,6 30,26 4,26" fill="#2e8b57"/><polygon points="17,16 33,40 1,40" fill="#2e8b57"/><polygon points="17,28 34,52 0,52" fill="#277a4c"/><path d="M17 0l1.8 4h4l-3.2 2.4 1.2 4-3.8-2.6-3.8 2.6 1.2-4L11.2 4h4z" fill="#ffd84d"/><circle class="lt" cx="12" cy="22" r="1.6" fill="#ff5a5a"/><circle class="lt" cx="21" cy="24" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="9" cy="36" r="1.6" fill="#ffd84d"/><circle class="lt" cx="24" cy="35" r="1.6" fill="#ff6b9d"/><circle class="lt" cx="16" cy="44" r="1.6" fill="#49d16b"/><circle class="lt" cx="6" cy="48" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="27" cy="48" r="1.6" fill="#ff5a5a"/></svg>`;
+const FLOOR = { 0: 12, 1: 120, 2: 228 };
+const OBJ_SAY = {
+  fan: ['Вітерець! 🌬', 'Охолоджую процесори'], tv: ['О, мультики! 📺', 'Вимикаю, досить телевізора'], win: ['Пташка! 🐦', 'Привіт, пташко!'],
+  plant: ['Не чіпай, воно росте 🌱'], fridge: ['Холодненька олійка ❄', 'Там тільки олива і батарейки'], vac: ['Пилько каже: «біп-біп» 🧹', 'Пилько, ти молодець!'],
+  lamp: ['Світло! 💡', 'Економимо кіловати'], ball: ['М’ячик! ⚽']
+};
 
 class TehnikLiveCard extends HTMLElement {
   static getConfigForm() {
@@ -494,10 +633,14 @@ class TehnikLiveCard extends HTMLElement {
         { name: 'g_energy', type: 'expandable', flatten: true, title: '⚡ Енергія', schema: [
           { name: 'power_entity', selector: ent('sensor') },
           { name: 'battery_entity', selector: ent('sensor') },
+          { name: 'battery_power_entity', selector: ent('sensor') },
+          { name: 'battery_power_invert', selector: { boolean: {} } },
           { name: 'grid_entity', selector: ent() },
           { name: 'grid_invert', selector: { boolean: {} } },
-          { name: 'shock_kw', selector: { number: { min: 0.5, max: 200, step: 0.5, mode: 'box', unit_of_measurement: 'кВт' } } },
+          { name: 'grid_power_entity', selector: ent('sensor') },
+          { name: 'grid_power_invert', selector: { boolean: {} } },
           { name: 'pv_entity', selector: ent('sensor') },
+          { name: 'shock_kw', selector: { number: { min: 0.5, max: 200, step: 0.5, mode: 'box', unit_of_measurement: 'кВт' } } },
           { name: 'cool_kw', selector: { number: { min: 0.5, max: 200, step: 0.5, mode: 'box', unit_of_measurement: 'кВт' } } },
         ] },
         { name: 'g_weather', type: 'expandable', flatten: true, title: '🌦 Погода', schema: [
@@ -514,13 +657,16 @@ class TehnikLiveCard extends HTMLElement {
         ] },
       ],
       computeLabel: (s) => ({
-        power_entity: 'Потужність навантаження', battery_entity: 'Заряд батареї (SOC, %)', grid_entity: 'Наявність мережі',
-        grid_invert: 'Інвертувати стан мережі', shock_kw: 'Поріг «удару струмом»', pv_entity: 'Сонячна генерація',
-        cool_kw: 'Поріг «сонцезахисних окулярів»', weather_entity: 'Погода', outage_entity: 'Наступне відключення',
-        outage_warn_min: 'Попереджати за', alarm_entity: 'Повітряна тривога', alarm_warn_entity: 'Можлива загроза (жовтий рівень)',
-        person_entities: 'Хто приходить додому'
+        power_entity: 'Потужність навантаження', battery_entity: 'Заряд батареї (SOC, %)', battery_power_entity: 'Потужність батареї',
+        battery_power_invert: 'Інвертувати знак потужності батареї', grid_entity: 'Наявність мережі', grid_invert: 'Інвертувати стан мережі',
+        grid_power_entity: 'Потужність мережі', grid_power_invert: 'Інвертувати знак потужності мережі',
+        shock_kw: 'Поріг «удару струмом»', pv_entity: 'Сонячна генерація', cool_kw: 'Поріг «сонцезахисних окулярів»',
+        weather_entity: 'Погода', outage_entity: 'Наступне відключення', outage_warn_min: 'Попереджати за',
+        alarm_entity: 'Повітряна тривога', alarm_warn_entity: 'Можлива загроза (жовтий рівень)', person_entities: 'Хто приходить додому'
       }[s.name] || s.title),
       computeHelper: (s) => ({
+        battery_power_entity: 'Додатне значення = заряд. Якщо навпаки — увімкни інвертування',
+        grid_power_entity: 'Додатне значення = споживання з мережі. Якщо навпаки — увімкни інвертування',
         grid_entity: 'binary_sensor (увімкнено = мережа є) або сенсор напруги мережі, В',
         shock_kw: 'Коли навантаження перевищить це значення, Біпа «вдарить струмом»',
         cool_kw: 'Коли генерація вища — Біп надягає окуляри, а на даху світяться панелі',
@@ -545,7 +691,7 @@ class TehnikLiveCard extends HTMLElement {
 
   setConfig(c) { this._cfg = { shock_kw: 5, cool_kw: 3, outage_warn_min: 30, ...c }; this._snap = null; }
   set hass(h) { this._hass = h; if (this._built) this._readHass(); }
-  getCardSize() { return 7; }
+  getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: 'auto' }; }
 
   connectedCallback() {
@@ -557,11 +703,15 @@ class TehnikLiveCard extends HTMLElement {
       this._io = this._io || new IntersectionObserver((es) => { this._vis = es[0].isIntersecting; });
       this._io.observe(this);
     }
+    if ('ResizeObserver' in window) {
+      this._ro = this._ro || new ResizeObserver(() => this._layout());
+      this._ro.observe(this.$('scene'));
+    }
     cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(this._loop);
   }
   disconnectedCallback() {
-    this._run = false; cancelAnimationFrame(this._raf); this._clearTm();
-    if (this._io) this._io.disconnect();
+    this._run = false; cancelAnimationFrame(this._raf); this._clearTm(); this._stopFilm();
+    if (this._io) this._io.disconnect(); if (this._ro) this._ro.disconnect();
     if (this._bip) { this._bip.destroy(); this._bip = null; }
     this._killRoam();
   }
@@ -571,35 +721,57 @@ class TehnikLiveCard extends HTMLElement {
   _build() {
     this._built = true; this.S = loadS(); this._vis = true;
     Object.assign(this, { _lock: 0, _cur: null, _awake: 0, _testOut: 0, _testSleep: 0, _tAlarm: 0, _tWarn: 0, _tWx: 0, _tWxI: 0, _tXmas: 0, _shockCd: 0,
-      _da: 0, _tms: [], _taps: [], _chat: 40, _sceneT: 15, _infoT: 25, _tick: 0, _pers: {}, _ball: { x: -1, v: 0, r: 0 }, _fwT: 0, _nyT: 0, _warnSay: 0 });
+      _da: 0, _tms: [], _film: [], _taps: [], _chat: 40, _sceneT: 15, _infoT: 25, _tick: 0, _pers: {}, _ball: { x: -1, v: 0, r: 0 }, _fwT: 0, _nyT: 0,
+      _warnSay: 0, _vac: { x: -1, tgt: null, t: 6, dir: 1 }, _lampF: null, _lampT: 0, _tvOn: false, _fanT: 0, _ev: 0 });
+    const u = Math.random().toString(36).slice(2, 7);
     const root = this.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>${BUDDY_CSS}${CARD_CSS}</style>
 <ha-card>
  <div class="scene" id="scene">
-  <div class="sky"><div class="stars"></div><div class="sun"></div></div>
+  <div class="sky"></div><div class="stars"></div>
+  <div class="sun" id="sun"></div><div class="moon" id="moon"></div>
   <div class="fw" id="fw"></div>
   <div class="clouds"><b></b><b></b></div>
+  <div class="bird" id="bird"></div>
   <div class="precip"></div>
-  <div class="ground"></div>
-  ${ROOF_SVG}
+  <div class="tree" id="tree">${TREE_SVG}</div>
+  <div class="leaves"><i></i><i></i><i></i><i></i></div>
+  <div class="soil"></div><div class="grass"></div><div class="flowers"></div>
+  <div class="pole"></div><div class="bush"></div>
+  <div class="fence"></div><div class="snowman"></div>
+  <div class="bas" id="bas"><div class="bl"></div><div class="bb"></div><div class="shelf"><i></i><i></i><i></i></div><div class="bench"></div></div>
+  <div class="found"></div>
+  <div class="gf" id="gf"></div>
+  <div class="slab"></div>
+  <div class="hatch" id="hatch"></div>
+  <div class="ladd" id="ladd"></div>
+  <div class="smk"><i></i><i></i><i></i></div>
+  ${ROOF_SVG(u)}
+  <div class="vane"><svg viewBox="0 0 22 16"><path d="M11 16V4" stroke="#3a3f4a" stroke-width="1.5"/><g class="vr"><path d="M3 5h16l-3-3M19 5l-3 3" stroke="#3a3f4a" stroke-width="1.5" fill="none"/></g><circle cx="11" cy="4" r="1.6" fill="#ffd84d"/></svg></div>
   <div class="beacon"></div>
   <button class="tsign" id="tsign" aria-label="ТЕХНіКА">Т</button>
-  <div class="house"><div class="room" id="room">
-   <div class="win" id="win"><i></i></div>
-   <svg class="clock" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="#fff" stroke="#6b4429" stroke-width="2"/><path d="M13 3.5v2M13 20.5v2M3.5 13h2M20.5 13h2" stroke="#9aa3b2" stroke-width="1.2"/><line id="hh" x1="13" y1="13" x2="13" y2="7.5" stroke="#333" stroke-width="2" stroke-linecap="round"/><line id="mm" x1="13" y1="13" x2="13" y2="4.5" stroke="#333" stroke-width="1.3" stroke-linecap="round"/><circle cx="13" cy="13" r="1.3" fill="#d62828"/></svg>
-   <div class="fan" id="fan"><svg viewBox="0 0 46 24"><rect x="22" y="0" width="2" height="9" fill="#555"/><path class="bl" d="M23 12.5h20q2 1-1 2H23z" fill="#8a5a3c"/><path class="bl bl2" d="M23 12.5h20q2 1-1 2H23z" fill="#6b4429"/><rect x="18" y="8" width="10" height="7" rx="3" fill="#3d4a5c"/></svg><s></s></div>
-   <div class="panel" id="panel"><div class="pd" id="pkw">—</div><div class="pl"></div></div>
-   <div class="bed" id="bed"><div class="hb"></div><div class="ft"></div><div class="mt"></div><div class="pw"></div></div>
-   <div class="plant" id="plant"><svg viewBox="0 0 22 34"><path d="M11 34V8" stroke="#3b8a4b" stroke-width="2"/><path d="M11 24q-9-2-10-10q8 1 10 8zM11 18q9-2 10-10q-8 1-10 8zM11 10q-5-3-4-9q5 3 4 9z" fill="#49a35b"/></svg><div class="pot"></div></div>
-   <div class="tree">${TREE_SVG}</div>
-   <div class="bucket"></div><div class="drip"></div>
-   <svg class="ball" id="ball" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.5" fill="#fff" stroke="#333" stroke-width=".8"/><path d="M7 4.2l2.4 1.8-.9 2.8H5.5l-.9-2.8z" fill="#222"/></svg>
-   <div class="hatch" id="hatch"></div><div class="shl" id="shl">🛡 Біп в укритті</div>
-   <div class="blanket" id="blanket"></div>
-   <div class="floorb"></div>
-   <canvas id="dark"></canvas>
-   <div class="away" id="away"><div>Біп гуляє по дашборду 🚶</div><button class="btn" id="home">Покликати додому</button></div>
-  </div></div>
+  <div class="abed" id="abed"><div class="hb"></div><div class="lg"></div><div class="mt"></div><div class="pw"></div></div>
+  <div class="nl"></div>
+  <div class="ladu" id="ladu"></div>
+  <div class="win" data-o="win" id="win"><i></i></div>
+  <svg class="clock" data-o="clock" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="#fff" stroke="#6b4429" stroke-width="2.4"/><line id="hh" x1="13" y1="13" x2="13" y2="7.5" stroke="#333" stroke-width="2.2" stroke-linecap="round"/><line id="mm" x1="13" y1="13" x2="13" y2="4.5" stroke="#333" stroke-width="1.4" stroke-linecap="round"/><circle cx="13" cy="13" r="1.4" fill="#d62828"/></svg>
+  <div class="tv" data-o="tv" id="tv"></div><div class="tvg"></div>
+  <div class="fan" data-o="fan" id="fan"><svg viewBox="0 0 44 22"><rect x="21" y="0" width="2" height="8" fill="#555"/><path class="fb" d="M22 11.5h19q2 1-1 2H22z" fill="#8a5a3c"/><path class="fb fb2" d="M22 11.5h19q2 1-1 2H22z" fill="#6b4429"/><rect x="17" y="7" width="10" height="7" rx="3" fill="#3d4a5c"/></svg><s></s></div>
+  <div class="inv" data-o="inv" id="inv"><div class="isc" id="isc">—</div><div class="il"><i></i><i></i></div></div>
+  <div class="bat" data-o="bat" id="bat"><b></b></div>
+  <div class="plant" data-o="plant" id="plant"><svg viewBox="0 0 22 34"><path d="M11 34V8" stroke="#3b8a4b" stroke-width="2"/><path d="M11 24q-9-2-10-10q8 1 10 8zM11 18q9-2 10-10q-8 1-10 8zM11 10q-5-3-4-9q5 3 4 9z" fill="#49a35b"/></svg><div class="pot"></div></div>
+  <div class="xtree">${XTREE_SVG}</div>
+  <div class="table" id="table"><i></i></div>
+  <div class="fridge" data-o="fridge"></div>
+  <div class="dock" id="dock"></div>
+  <div class="bucket"></div><div class="drip"></div>
+  <svg class="ball" data-o="ball" id="ball" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.5" fill="#fff" stroke="#333" stroke-width=".8"/><path d="M7 4.2l2.4 1.8-.9 2.8H5.5l-.9-2.8z" fill="#222"/></svg>
+  <div class="vac" data-o="vac" id="vac"></div>
+  <svg class="flows" id="flows"></svg>
+  <div class="blanket" id="blanket"></div>
+  <canvas id="dark"></canvas>
+  <div class="shl" id="shl">🛡 Біп в укритті</div>
+  <div class="away" id="away"><div>Біп гуляє по дашборду 🚶</div><button class="btn" id="home">Покликати додому</button></div>
   <div class="flash"></div>
   <button class="gear" id="gear" aria-label="Налаштування"><ha-icon icon="mdi:cog"></ha-icon></button>
  </div>
@@ -611,18 +783,20 @@ class TehnikLiveCard extends HTMLElement {
    <label class="rng">Зріст<input type="range" id="size" min="80" max="130"><output id="sizev"></output></label>
    <div class="row" id="presets">${PRESETS.map((p) => `<button class="btn" data-l="${p[1]}" data-z="${p[2]}">${p[0]}</button>`).join('')}</div>
    <div class="row" style="margin-top:8px">Літера «Т»: <button class="btn" data-t="cyan">Бірюзова</button><button class="btn" data-t="amber">Жовто-гаряча</button></div>
+   <div class="hint">У будиночку зріст обмежений висотою кімнат.</div>
   </div>
   <div class="grp"><div class="gt">Поведінка</div>
    <label class="sw">Говорить фрази<input type="checkbox" id="talk"></label>
    <label class="sw">Сценки, коли все спокійно<input type="checkbox" id="scenes"></label>
    <label class="sw">Спить уночі<input type="checkbox" id="sleepo"></label>
+   <label class="sw">Робот-пилосос Пилько<input type="checkbox" id="pylko"></label>
    <label class="sw">Гуляє по всьому дашборду<input type="checkbox" id="roam"></label>
    <div class="row" id="xmas" style="margin-top:6px">Новорічний настрій: <button class="btn" data-x="auto">Авто</button><button class="btn" data-x="on">Завжди</button><button class="btn" data-x="off">Вимк</button></div>
    <div class="hint">«Авто» — з 15 грудня по 14 січня.</div>
   </div>
   <div class="grp"><div class="gt">Перевірка реакцій</div>
-   <div class="row" id="tests"><button class="btn" data-x="shock">⚡ Удар</button><button class="btn" data-x="out">🔦 Відключення</button><button class="btn" data-x="warn">⏰ Скоро відключення</button><button class="btn" data-x="alarm">🛡 Тривога</button><button class="btn" data-x="wx">🌦 Погода</button><button class="btn" data-x="dance">🔋 Танець</button><button class="btn" data-x="sleep">😴 Сон</button><button class="btn" data-x="guest">👋 Гість</button><button class="btn" data-x="xmas">🎄 Новий рік</button><button class="btn" data-x="scene">🎬 Сценка</button></div>
-   <div class="hint">Для перевірки та зйомки відео. Сенсори не змінюються. «Погода» перемикає дощ → сніг → грозу → спеку.</div>
+   <div class="row" id="tests"><button class="btn" data-x="film">🎥 Режим зйомки</button><button class="btn" data-x="shock">⚡ Удар</button><button class="btn" data-x="out">🔦 Відключення</button><button class="btn" data-x="warn">⏰ Скоро відключення</button><button class="btn" data-x="alarm">🛡 Тривога</button><button class="btn" data-x="wx">🌦 Погода</button><button class="btn" data-x="dance">🔋 Танець</button><button class="btn" data-x="sleep">😴 Сон</button><button class="btn" data-x="guest">👋 Гість</button><button class="btn" data-x="xmas">🎄 Новий рік</button><button class="btn" data-x="scene">🎬 Сценка</button></div>
+   <div class="hint">«Режим зйомки» програє всі реакції підряд (~1,5 хв) і ховає рядок стану. Зупинити — шестернею. Сенсори не змінюються.</div>
   </div>
   <div class="grp"><div class="gt">ТЕХНіКА</div>
    <div class="row"><a class="lnk" href="${YT}" target="_blank" rel="noopener">▶ YouTube</a><a class="lnk mono" href="${MONO}" target="_blank" rel="noopener">💛 Підтримати</a></div>
@@ -633,9 +807,9 @@ class TehnikLiveCard extends HTMLElement {
  <div class="egg" id="egg" hidden><div class="eggc"><b>Біп дякує, що ти тут! 💛</b>Цього робота створив канал ТЕХНіКА. Якщо Біп тебе потішив, підтримай автора.<div class="row"><a class="lnk" id="e1" target="_blank" rel="noopener">▶ YouTube</a><a class="lnk mono" id="e2" target="_blank" rel="noopener">💛 Банка</a></div><button class="btn" id="eggx">Закрити</button></div></div>
 </ha-card>`;
     const $ = (i) => this.$(i);
-    const card = root.querySelector('ha-card');
+    const card = root.querySelector('ha-card'); this._card = card;
     const openS = (o) => { $('sheet').hidden = !o; card.classList.toggle('cfg', o); };
-    $('gear').onclick = () => { this._syncSheet(); openS(true); };
+    $('gear').onclick = () => { if (this._film.length) { this._stopFilm(); return; } this._syncSheet(); openS(true); };
     $('close').onclick = () => openS(false);
     $('leg').oninput = (e) => this._set({ leg: +e.target.value });
     $('size').oninput = (e) => this._set({ size: +e.target.value });
@@ -645,6 +819,7 @@ class TehnikLiveCard extends HTMLElement {
     $('talk').onchange = (e) => this._set({ talk: e.target.checked }, true);
     $('scenes').onchange = (e) => this._set({ scenes: e.target.checked }, true);
     $('sleepo').onchange = (e) => this._set({ sleep: e.target.checked }, true);
+    $('pylko').onchange = (e) => this._set({ pylko: e.target.checked }, true);
     $('roam').onchange = (e) => { this._set({ roam: e.target.checked }, true); this._place(); };
     $('home').onclick = () => { this._set({ roam: false }, true); this._place(); };
     $('reset').onclick = () => { this.S = { ...DEF }; saveS(this.S); this._place(); this._syncSheet(); };
@@ -653,22 +828,23 @@ class TehnikLiveCard extends HTMLElement {
     $('eggx').onclick = () => { $('egg').hidden = true; };
     $('scene').addEventListener('click', (e) => {
       const b = this._bip; if (!b || !this._home || e.composedPath().includes(b.el)) return;
+      const o = e.target.closest && e.target.closest('[data-o]'); if (o) { this._obj(o.dataset.o, o); return; }
       if (e.target.closest && e.target.closest('button')) return;
-      const r = this.$('room').getBoundingClientRect(), tx = e.clientX - r.left;
-      b.lookAt(tx, 2500, clamp((e.clientY - (r.bottom - b.h)) / 30, -1.5, 1.5));
-      if (['idle', 'torch', 'tired'].includes(b.state) && this._lock < Date.now()) { b.pause = 5; b.goTo(tx - b.base / 2, null, 80); }
+      const r = this.$('scene').getBoundingClientRect(), tx = e.clientX - r.left, ty = e.clientY - r.top;
+      b.lookAt(tx, 2500, clamp((ty - (r.height - b.floor - b.h * b.s)) / 30, -1.5, 1.5));
+      if (ty > 132 && ty < 240 && b.level === 1 && !b.climb && ['idle', 'torch', 'tired'].includes(b.state) && this._lock < Date.now()) { b.pause = 5; b.goTo(tx - b.base / 2, null, 80); }
     });
   }
 
   _set(o, noShape) {
     this.S = { ...this.S, ...o }; saveS(this.S);
-    if (!noShape && this._bip) { this._bip.shape(this.S); this._fixBed(); }
+    if (!noShape && this._bip) { this._bip.shape(this.S); this._layout(); }
     this._syncSheet(); this._status();
   }
   _syncSheet() {
     const $ = (i) => this.$(i), S = this.S;
     $('leg').value = S.leg; $('legv').textContent = S.leg; $('size').value = S.size; $('sizev').textContent = S.size + '%';
-    $('talk').checked = S.talk; $('scenes').checked = S.scenes; $('sleepo').checked = S.sleep; $('roam').checked = S.roam;
+    $('talk').checked = S.talk; $('scenes').checked = S.scenes; $('sleepo').checked = S.sleep; $('roam').checked = S.roam; $('pylko').checked = S.pylko;
     this.shadowRoot.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tcol));
     this.shadowRoot.querySelectorAll('#xmas [data-x]').forEach((b) => b.classList.toggle('on', b.dataset.x === S.xmas));
     this.$('scene').style.setProperty('--tl', T_COL[S.tcol] || T_COL.cyan);
@@ -677,9 +853,9 @@ class TehnikLiveCard extends HTMLElement {
   /* де живе Біп: у будиночку чи на всьому дашборді */
   _place() {
     if (this._bip) { this._bip.destroy(); this._bip = null; }
-    this._killRoam(); this._clearTm(); this._lock = 0; this._cur = null; this._inBed(false);
-    this._sinking = this._rising = this._sheltered = false; this._walkScene = 0;
-    this.$('hatch').classList.remove('open'); this.$('shl').classList.remove('on');
+    this._killRoam(); this._clearTm(); this._lock = 0; this._cur = null; this._pend = null;
+    this._sheltered = false; this._walkScene = 0; this._inBed(false);
+    this.$('shl').classList.remove('on');
     let world, opts;
     const taken = window.__tehnikLive && window.__tehnikLive !== this;
     if (this.S.roam && !taken) {
@@ -690,47 +866,96 @@ class TehnikLiveCard extends HTMLElement {
       document.body.appendChild(host); this._roamHost = host; window.__tehnikLive = this;
       world = sr.querySelector('.stage'); opts = { base: 78, floor: 6 }; this._home = false;
     } else {
-      world = this.$('room'); opts = { base: 62, floor: 12 }; this._home = true;
+      world = this.$('scene'); opts = { base: 48, floor: FLOOR[1], maxH: 76 }; this._home = true;
     }
     this.$('away').classList.toggle('on', !this._home);
     const b = new Buddy(world, opts); b.shape(this.S); this._bip = b;
+    if (this._home) { const bl = this.$('blanket'); world.insertBefore(b.el, bl); world.insertBefore(b.bub, this.$('dark').nextSibling); b.x = world.clientWidth * 0.62; }
     b.el.addEventListener('click', (e) => { e.stopPropagation(); this._tap(); });
-    this._syncSheet(); this._fixBed(); this._status();
+    this._syncSheet(); this._layout(); this._status();
   }
   _killRoam() {
     if (this._roamHost) { this._roamHost.remove(); this._roamHost = null; }
     if (window.__tehnikLive === this) window.__tehnikLive = null;
   }
-  _fixBed() {
-    const bed = this.$('bed'), bl = this.$('blanket'); if (!bed || !bl) return;
-    bl.style.left = (bed.offsetLeft + bed.offsetWidth * 0.32) + 'px';
-    bl.style.width = (bed.offsetWidth * 0.62) + 'px';
+  /* геометрія: діапазони поверхів і дроти енергії */
+  _layout() {
+    const sc = this.$('scene'); if (!sc) return; const W = sc.clientWidth || 360, b = this._bip;
+    if (b) {
+      const B = b.base;
+      if (this._home) {
+        const bx = this._spotX('bed'), lx = this._ladX('up');
+        this._ranges = { 0: [W * 0.235, W * 0.765 - B], 1: [W * 0.11 + 10, W * 0.89 - 10 - B], 2: [Math.min(bx, lx) - 14, Math.max(bx, lx) + 14] };
+      } else this._ranges = null;
+      b.range = this._ranges ? this._ranges[b.level] : null;
+    }
+    const bl = this.$('blanket'), ab = this.$('abed');
+    bl.style.left = (ab.offsetLeft + ab.offsetWidth * 0.3) + 'px'; bl.style.width = (ab.offsetWidth * 0.66) + 'px';
+    const X = (p) => (W * p).toFixed(1);
+    const P = {
+      pv: `M${X(0.252)} 86V137H${X(0.17)}V142`,
+      bat: `M${X(0.17)} 180V183H${X(0.245)}V186`,
+      load: `M${X(0.21)} 152H${X(0.47)}V146`,
+      grid: `M${X(0.05)} 134Q${X(0.08)} 146 ${X(0.11) - 0} 142L${X(0.13)} 150`,
+    };
+    const col = { pv: '#ffd84d', bat: '#49d16b', load: '#5ff3ff', grid: '#ff9a3c' };
+    this.$('flows').innerHTML = Object.keys(P).map((k) => `<path class="w ${k === 'grid' ? 'gw' : ''}" d="${P[k]}"/><path class="d" id="f-${k}" d="${P[k]}" stroke="${col[k]}"/>`).join('');
+    this._fl = {}; Object.keys(P).forEach((k) => { this._fl[k] = this.$('f-' + k); });
+    this._flowState = '';
+  }
+  _ladX(k) { const e = this.$(k === 'up' ? 'ladu' : 'ladd'), b = this._bip; return e.offsetLeft + e.offsetWidth / 2 - (b ? b.base / 2 : 24); }
+  _spotX(name) {
+    const b = this._bip, B = b ? b.base : 48, el = (i) => this.$(i), mid = (e) => e.offsetLeft + e.offsetWidth / 2 - B / 2;
+    if (name === 'bed') { const e = el('abed'); return e.offsetLeft + e.offsetWidth * 0.45 - B / 2; }
+    if (name === 'inv') return mid(el('inv')) + B * 0.25;
+    if (name === 'window') return mid(el('win'));
+    if (name === 'plant') return el('plant').offsetLeft - B * 0.72;
+    if (name === 'table') return mid(el('table'));
+    if (name === 'tv') return mid(el('tv')) + B * 1.1;
+    if (name === 'bench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.66 - B / 2; }
+    return b ? b.x : 0;
+  }
+  /* маршрут з урахуванням поверхів і драбин */
+  _go(level, x, cb, speed = 60) {
+    const b = this._bip; if (!b) return;
+    if (!this._home) { b.goTo(x, cb, speed); return; }
+    if (b.climb) { this._pend = [level, x, cb, speed]; return; }
+    this._pend = null;
+    if (b.level === level) { b.goTo(x, cb, speed); return; }
+    const up = level > b.level, lad = up ? (b.level === 0 ? 'down' : 'up') : (b.level === 2 ? 'up' : 'down');
+    b.goTo(this._ladX(lad), () => {
+      const nl = b.level + (up ? 1 : -1);
+      b.startClimb(FLOOR[nl], () => {
+        b.level = nl; if (this._ranges) b.range = this._ranges[nl];
+        const p = this._pend; this._pend = null;
+        p ? this._go(...p) : this._go(level, x, cb, speed);
+      });
+    }, Math.max(speed, 70));
+  }
+  _toGround(cb) {
+    const b = this._bip; if (!b) return;
+    if (!this._home || b.level === 1) { cb && cb(); return; }
+    const lx = this._ladX(b.level === 0 ? 'down' : 'up');
+    this._go(1, lx + (b.level === 0 ? 50 : -40), cb, 70);
   }
   _inBed(on) {
-    const b = this._bip; this._bed = on && this._home;
-    if (b) b.lift = this._bed ? 14 : (b.lift > 0 ? 0 : b.lift);
-    const bl = this.$('blanket'); if (bl) bl.classList.toggle('on', !!this._bed);
-  }
-  _spotX(name) {
-    const b = this._bip, el = (i) => this.$(i), mid = (e) => e.offsetLeft + e.offsetWidth / 2 - b.base / 2;
-    if (name === 'bed') { const bed = el('bed'); return bed.offsetLeft + bed.offsetWidth * 0.42 - b.base / 2; }
-    if (name === 'panel') return mid(el('panel'));
-    if (name === 'hatch') return mid(el('hatch'));
-    if (name === 'window') return mid(el('win'));
-    if (name === 'plant') return el('plant').offsetLeft - b.base * 0.72;
-    return b.x;
+    const b = this._bip; this._bed = !!on && this._home;
+    if (b) b.lift = this._bed ? 6 : 0;
+    const bl = this.$('blanket'); if (bl) bl.classList.toggle('on', this._bed);
+    const sc = this.$('scene'); if (sc) sc.classList.toggle('sleeping', this._bed);
   }
 
   _tm(fn, ms) { this._tms.push(setTimeout(fn, ms)); }
+  _tmE(tok, fn, ms) { this._tm(() => { if (this._ev === tok) fn(); }, ms); }
   _clearTm() { (this._tms || []).forEach(clearTimeout); this._tms = []; }
   _say(t, ms) { if (this._bip && this.S.talk) this._bip.say(t, ms); }
 
   /* ---------- дані з HA ---------- */
   _st(e) { return e && this._hass && this._hass.states[e]; }
-  _kw(e) {
+  _kw(e, signed) {
     const s = this._st(e); if (!s) return null; let v = parseFloat(s.state); if (isNaN(v)) return null;
     const u = String(s.attributes.unit_of_measurement || '').toLowerCase(); if (u === 'w') v /= 1000; else if (u === 'mw') v *= 1000;
-    return Math.abs(v);
+    return signed ? v : Math.abs(v);
   }
   _truthy(e) {
     const s = this._st(e); if (!s) return false; const v = String(s.state).toLowerCase();
@@ -755,17 +980,24 @@ class TehnikLiveCard extends HTMLElement {
     return { min: u === 'h' ? n * 60 : u === 's' ? n / 60 : n, soon: false };
   }
   _wx() {
-    const T = [null, ['rainy', 12], ['snowy', -6], ['lightning-rainy', 18], ['sunny', 33]];
-    let state = null, temp = null;
-    if (this._tWx > Date.now() && T[this._tWxI]) [state, temp] = T[this._tWxI];
-    else { const w = this._st(this._cfg.weather_entity); if (w) { state = w.state; temp = parseFloat(w.attributes.temperature); } }
+    const T = [null, ['rainy', 12, 4], ['snowy', -6, 6], ['lightning-rainy', 18, 14], ['sunny', 33, 1]];
+    let state = null, temp = null, wind = null;
+    if (this._tWx > Date.now() && T[this._tWxI]) [state, temp, wind] = T[this._tWxI];
+    else {
+      const w = this._st(this._cfg.weather_entity);
+      if (w) {
+        state = w.state; temp = parseFloat(w.attributes.temperature); wind = parseFloat(w.attributes.wind_speed);
+        const wu = String(w.attributes.wind_speed_unit || 'km/h').toLowerCase(); if (!isNaN(wind) && wu.includes('km')) wind /= 3.6;
+      }
+    }
     const s = String(state || '');
     let kind = 'clear';
     if (/lightning/.test(s)) kind = 'storm'; else if (/snow/.test(s)) kind = 'snow';
     else if (/rain|pouring|hail/.test(s)) kind = 'rain'; else if (/fog/.test(s)) kind = 'fog'; else if (/cloud/.test(s)) kind = 'cloudy';
     const t = temp == null || isNaN(temp) ? null : temp;
-    return { kind, state: s, temp: t, cold: kind === 'snow' || (t != null && t <= 0), hot: t != null && t >= 28, rain: kind === 'rain' || kind === 'storm' };
+    return { kind, state: s, temp: t, wind: wind == null || isNaN(wind) ? null : wind, cold: kind === 'snow' || (t != null && t <= 0), hot: t != null && t >= 28, rain: kind === 'rain' || kind === 'storm' };
   }
+  _season() { const m = new Date().getMonth(); return m >= 2 && m <= 4 ? 'spring' : m >= 5 && m <= 7 ? 'summer' : m >= 8 && m <= 10 ? 'autumn' : 'winter'; }
   _isXmas() {
     if (this._tXmas > Date.now() || this.S.xmas === 'on') return true;
     if (this.S.xmas === 'off') return false;
@@ -776,9 +1008,21 @@ class TehnikLiveCard extends HTMLElement {
     const d = new Date(), m = d.getMonth(), day = d.getDate(), h = d.getHours(), mi = d.getMinutes();
     return this._nyT > Date.now() || (m === 11 && day === 31 && h === 23 && mi >= 55) || (m === 0 && day === 1 && h === 0 && mi < 30);
   }
+  _sunPos() {
+    const s = this._st(this._cfg.sun_entity || 'sun.sun'); let el = null, az = null;
+    if (s) { el = parseFloat(s.attributes.elevation); az = parseFloat(s.attributes.azimuth); }
+    if (el == null || isNaN(el) || isNaN(az)) {
+      const d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+      el = 50 * Math.sin((h - 6) / 12 * Math.PI); az = 90 + (h - 6) * 15;
+      if (s && s.state === 'below_horizon' && el > 0) el = -10;
+    }
+    return { el, az };
+  }
   _readHass() {
     const h = this._hass, c = this._cfg; if (!h || !c) return;
     const kw = this._kw(c.power_entity), pv = this._kw(c.pv_entity);
+    let bp = this._kw(c.battery_power_entity, true); if (bp != null && c.battery_power_invert) bp = -bp;
+    let gp = this._kw(c.grid_power_entity, true); if (gp != null && c.grid_power_invert) gp = -gp;
     const socS = this._st(c.battery_entity); let soc = socS ? parseFloat(socS.state) : null; if (isNaN(soc)) soc = null;
     const grid = this._gridOn();
     const sun = h.states[c.sun_entity || 'sun.sun'];
@@ -786,11 +1030,11 @@ class TehnikLiveCard extends HTMLElement {
     const night = sun ? sun.state === 'below_horizon' : (hr >= 22 || hr < 7);
     const alarm = this._truthy(c.alarm_entity) ? 2 : this._truthy(c.alarm_warn_entity) ? 1 : 0;
     const out = this._outage();
-    const p = this._snap; this._snap = { kw, pv, soc, grid, night, alarm, outMin: out.min, outSoon: out.soon };
+    const p = this._snap; this._snap = { kw, pv, bp, gp, soc, grid, night, alarm, outMin: out.min, outSoon: out.soon };
     if (p && this._bip) {
       if (kw != null && p.kw != null && kw >= c.shock_kw && p.kw < c.shock_kw) this._trigger('shock');
       if (soc != null && p.soc != null && soc >= 100 && p.soc < 100) this._trigger('dance');
-      if (p.grid && !grid) this._cur = null;
+      if (p.grid && !grid && this._cur !== 'shelter') this._cur = null;
       if (!p.grid && grid) this._trigger('gridback');
       if (alarm === 1 && p.alarm === 0) { this._say(L.alarmY, 3500); this._bip.flash('alert', 3500); }
     }
@@ -809,26 +1053,57 @@ class TehnikLiveCard extends HTMLElement {
     if (c.grid_entity) parts.push(s.grid === false ? '🔴 Мережі немає' : '🟢 Мережа є');
     if (wx.state) parts.push(`${{ rain: '🌧', storm: '⛈', snow: '❄️', fog: '🌫', cloudy: '☁️', clear: s.night ? '🌙' : '☀️' }[wx.kind]}${wx.temp != null ? ' ' + Math.round(wx.temp) + '°' : ''}`);
     if (s.alarm === 2 || this._tAlarm > now) parts.push('🚨 Тривога');
-    const moods = { idle: 'гуляє вдома', torch: 'світить ліхтариком', sleep: 'спить', tired: 'втомився', event: 'зайнятий', scene: 'має справи',
-      shelter: 'в укритті', rising: 'виходить з укриття', warn: 'попереджає про відключення' };
+    const moods = { idle: 'гуляє вдома', torch: 'світить ліхтариком', sleep: 'спить на горищі', tired: 'втомився', event: 'зайнятий', scene: 'має справи',
+      shelter: 'в укритті', warn: 'попереджає про відключення' };
     const mood = !this._home ? 'гуляє по дашборду' : (moods[this._cur] || 'вдома');
     const html = (parts.length ? parts.map((p) => `<span>${p}</span>`).join('') : '<span>Обери сенсори в редакторі картки</span>') + `<span class="mood">Біп ${mood}</span>`;
     if (html !== this._sHtml) { this._sHtml = html; el.innerHTML = html; }
-    const pk = this.$('pkw'); if (pk) pk.textContent = s.kw != null ? s.kw.toFixed(1) + 'kW' : 'Т';
-    const sc = this.$('scene'), out = s.grid === false || this._testOut > now;
-    const cl = (k, on) => sc.classList.toggle(k, !!on);
-    cl('night', s.night || this._testSleep > now); cl('out', out);
+    const sc = this.$('scene'), out = s.grid === false || this._testOut > now, cl = (k, on) => sc.classList.toggle(k, !!on);
+    /* небо, сонце, місяць */
+    const sp = this._sunPos(), W = sc.clientWidth || 360, night = s.night || this._testSleep > now || (s.night == null && sp.el < -4);
+    const xs = (az) => W * (0.04 + 0.92 * clamp((((az % 360) + 360) % 360 - 60) / 240, 0, 1));
+    const roofY = (x) => { const xr = (x / W - 0.04) / 0.92 * 100; return xr < -3 || xr > 103 ? 236 : 16 + 2.16 * Math.abs(xr - 50); };
+    const ys = (e, x) => Math.max(14, Math.min(236 - clamp(e, -10, 60) / 60 * 222, roofY(x) - 18));
+    const sun = this.$('sun'), moon = this.$('moon');
+    const sx = xs(sp.az), mx = xs(sp.az + 180);
+    sun.style.left = sx + 'px'; sun.style.top = ys(sp.el, sx) + 'px';
+    moon.style.left = mx + 'px'; moon.style.top = ys(clamp(-sp.el, 15, 60), mx) + 'px';
+    cl('night', night); cl('twi', !night && sp.el < 8);
+    cl('out', out);
     ['rain', 'storm', 'snow', 'fog', 'cloudy'].forEach((k) => cl('w-' + k, wx.kind === k));
+    ['spring', 'summer', 'autumn', 'winter'].forEach((k) => cl('s-' + k, this._season() === k));
     cl('xmas', this._isXmas());
     const al = this._tAlarm > now ? 2 : s.alarm; cl('al-red', al === 2); cl('al-yel', al === 1);
-    const kwv = s.kw || 0, fan = this.$('fan');
+    const lampOn = this._lampT > now && this._lampF != null ? this._lampF : (night && !out);
+    cl('lamp', lampOn);
+    /* вітер */
+    const wind = wx.wind != null ? wx.wind : 2;
+    sc.style.setProperty('--sw', clamp(1 + wind * 0.6, 1, 9).toFixed(1) + 'deg');
+    sc.style.setProperty('--swd', clamp(4 - wind * 0.2, 1, 4).toFixed(1) + 's');
+    sc.style.setProperty('--vs', clamp(8 - wind * 0.6, 0.4, 8).toFixed(1) + 's');
+    /* інвертор, батарея, вентилятор, вазон, годинник */
+    this.$('isc').innerHTML = `${s.kw != null ? s.kw.toFixed(1) + 'kW' : 'ТЕХНіКА'}<br>${s.soc != null ? Math.round(s.soc) + '%' : ''}`;
+    const bat = this.$('bat'); bat.style.setProperty('--soc', (s.soc != null ? s.soc / 100 : 0.7).toFixed(2));
+    bat.classList.toggle('low', s.soc != null && s.soc < 20); bat.classList.toggle('chg', s.bp != null && s.bp > 0.05);
+    const kwv = (s.kw || 0) + (this._fanT > now ? 8 : 0), fan = this.$('fan');
     fan.classList.toggle('stop', kwv < 0.05); fan.style.setProperty('--fan', clamp(1.6 - kwv * 0.15, 0.18, 1.6).toFixed(2) + 's');
-    const pvMax = Math.max(1, (c.cool_kw || 3) * 2), pvr = s.pv != null ? clamp(s.pv / pvMax, 0, 1) : (s.night ? 0 : 0.5);
+    const pvMax = Math.max(1, (c.cool_kw || 3) * 2), pvr = s.pv != null ? clamp(s.pv / pvMax, 0, 1) : (night ? 0 : 0.5);
     sc.style.setProperty('--pvg', (pvr * 0.55).toFixed(2));
     this.$('plant').style.setProperty('--grow', (0.55 + pvr * 0.45).toFixed(2));
     const d = new Date();
     this.$('hh').setAttribute('transform', `rotate(${(d.getHours() % 12) * 30 + d.getMinutes() / 2} 13 13)`);
     this.$('mm').setAttribute('transform', `rotate(${d.getMinutes() * 6} 13 13)`);
+    this.$('tv').classList.toggle('on', !!(this._tvOn || this._tvScene));
+    /* потоки енергії */
+    if (this._fl) {
+      const f = { pv: s.pv != null && s.pv > 0.05 ? 1 : 0, load: s.kw != null && s.kw > 0.05 && !(out && (s.soc == null)) ? 1 : 0,
+        bat: s.bp != null && Math.abs(s.bp) > 0.05 ? (s.bp > 0 ? 1 : -1) : 0, grid: !out && s.gp != null && Math.abs(s.gp) > 0.05 ? (s.gp > 0 ? 1 : -1) : 0 };
+      const key = JSON.stringify(f);
+      if (key !== this._flowState) {
+        this._flowState = key;
+        Object.keys(f).forEach((k) => { const p = this._fl[k]; if (!p) return; p.classList.toggle('on', f[k] !== 0); p.classList.toggle('rev', f[k] < 0); });
+      }
+    }
   }
 
   /* ---------- поведінка ---------- */
@@ -844,51 +1119,53 @@ class TehnikLiveCard extends HTMLElement {
   }
   _enter(m) {
     const b = this._bip, prev = this._cur;
-    if (this._sheltered && m !== 'shelter') {
-      this._rising = true; this._lock = Date.now() + 60000; this._cur = 'rising';
-      this.$('hatch').classList.add('open'); this.$('shl').classList.remove('on'); return;
-    }
-    this._cur = m; b.stop(); this._inBed(false); this._goingBed = false; b.setProp(''); this._walkScene = 0;
+    this._cur = m; b.stop(); this._pend = null; this._inBed(false); this._goingBed = false; b.setProp(''); this._walkScene = 0;
+    if (this._sheltered && m !== 'shelter') { this._sheltered = false; this.$('shl').classList.remove('on'); b.flash('happy', 2500); this._say(L.clear, 3200); }
     if (m === 'shelter') {
       b.setState('alert'); this._say(L.alarm, 3000);
-      if (this._home) b.goTo(this._spotX('hatch'), () => { if (this._cur !== 'shelter') return; this.$('hatch').classList.add('open'); this._sinking = true; }, 120);
-    } else if (m === 'sleep') {
+      if (this._home) this._go(0, this._spotX('bench'), () => { if (this._cur !== 'shelter') return; b.dir = 1; b.setState('shelter'); b.lift = 4; this._sheltered = true; this.$('shl').classList.add('on'); this._status(); }, 120);
+      return this._status();
+    }
+    if (m === 'sleep') {
+      b.setState('idle');
       if (this._home) {
-        this._goingBed = true; b.setState('idle');
-        b.goTo(this._spotX('bed'), () => { this._goingBed = false; if (this._cur !== 'sleep') return; b.dir = 1; b.setState('sleep'); this._inBed(true); this._say(L.night, 2200); }, 55);
+        this._goingBed = true;
+        this._go(2, this._spotX('bed'), () => { this._goingBed = false; if (this._cur !== 'sleep') return; b.dir = 1; b.setState('sleep'); this._inBed(true); this._say(L.night, 2200); }, 55);
       } else b.setState('sleep');
-    } else if (m === 'torch') { b.setState('torch'); b.pause = 0.5; if (prev) this._say(L.on); }
+      return this._status();
+    }
+    if (m === 'torch') { b.setState('torch'); b.pause = 0.5; if (prev && prev !== 'shelter') this._say(L.on); }
     else if (m === 'warn') { b.setState('warn'); b.setProp('sign'); b.pause = 0; this._warnSay = 0; }
     else if (m === 'tired') { b.setState('tired'); this._say(L.tired); }
     else {
       b.setState('idle');
-      if (prev === 'sleep') { const tk = this._event(3400); b.setState('stretch'); this._say(L.morning, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 3200); }
+      if (prev === 'sleep' && this._home && b.level === 2) { const tk = this._event(3600); b.setState('stretch'); this._say(L.morning, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 3200); return this._status(); }
     }
+    this._toGround();
     this._status();
   }
   _event(ms) { this._lock = Date.now() + ms; this._cur = 'event'; this._inBed(false); this._goingBed = false; this._walkScene = 0; return (this._ev = (this._ev || 0) + 1); }
-  _tmE(tok, fn, ms) { this._tm(() => { if (this._ev === tok) fn(); }, ms); }
-  _end() { this._ev = (this._ev || 0) + 1; const b = this._bip; if (b) b.setProp(''); this._walkScene = 0; this._lock = 0; this._cur = null; }
+  _end() { this._tvScene = false; this._ev = (this._ev || 0) + 1; const b = this._bip; if (b) b.setProp(''); this._walkScene = 0; this._lock = 0; this._cur = null; }
   _trigger(ev) {
-    const b = this._bip; if (!b || this._cur === 'shelter' || this._cur === 'rising' || this._sheltered) return; const now = Date.now();
+    const b = this._bip; if (!b || this._cur === 'shelter' || this._sheltered) return; const now = Date.now();
     if (ev === 'shock') {
-      if (this._shockCd > now) return; this._shockCd = now + 60000; const tk = this._event(9000); b.stop(); b.setProp(''); b.setState('idle');
+      if (this._shockCd > now) return; this._shockCd = now + 60000; const tk = this._event(16000); b.stop(); b.setProp(''); b.setState('idle');
       const act = () => {
         if (this._ev !== tk) return;
-        b.setState('shock'); this._say(L.shock, 2000); const p = this.$('panel'); if (this._home) p.classList.add('zap');
-        this._tmE(tk, () => { p.classList.remove('zap'); b.setState('dizzy'); b.flash('dizzy', 1400); this._say(L.dizzy, 2800); }, 2000);
+        b.setState('shock'); this._say(L.shock, 2000); const p = this.$('inv'); if (this._home) p.classList.add('zap');
         this._tm(() => p.classList.remove('zap'), 2100);
+        this._tmE(tk, () => { b.setState('dizzy'); b.flash('dizzy', 1400); this._say(L.dizzy, 2800); }, 2000);
         this._tmE(tk, () => { b.flash('happy', 1500); b.setState('idle'); this._end(); }, 5000);
       };
-      this._home ? b.goTo(this._spotX('panel'), act, 100) : act();
+      this._go(1, this._spotX('inv'), act, 100);
     } else if (ev === 'dance' || ev === 'gridback') {
-      const tk = this._event(8000); b.stop(); b.setProp(''); b.setState('idle');
+      const tk = this._event(14000); b.stop(); b.setProp(''); b.setState('idle');
       const act = () => { if (this._ev !== tk) return; b.setState('dance'); this._say(ev === 'dance' ? L.dance : L.off, 2600); this._tmE(tk, () => { b.setState('idle'); this._end(); }, ev === 'dance' ? 4500 : 2600); };
-      this._home ? b.goTo(b.W / 2 - b.base / 2, act, 85) : act();
+      this._go(1, b.W * 0.66 - b.base / 2, act, 85);
     }
   }
   _greet(name) {
-    const b = this._bip; if (!b || this._lock > Date.now() || ['shelter', 'rising'].includes(this._cur) || this._sheltered) return;
+    const b = this._bip; if (!b || this._lock > Date.now() || this._cur === 'shelter' || this._sheltered || b.climb) return;
     const tk = this._event(4200); b.stop(); b.setState('wave'); b.jump();
     this._say(`Привіт${name ? ', ' + name : ''}! З поверненням 👋`, 3500);
     this._tmE(tk, () => { b.setState('idle'); this._end(); }, 3800);
@@ -896,11 +1173,13 @@ class TehnikLiveCard extends HTMLElement {
   _runScene(name) {
     const b = this._bip, sc = SC[name]; if (!b || !sc) return;
     if (sc.spot && !this._home) return;
-    const tk = this._event(sc.dur + 15000); this._cur = 'scene'; b.stop(); b.setProp(''); b.setState('idle');
+    const tk = this._event(sc.dur + 25000); this._cur = 'scene'; b.stop(); b.setProp(''); b.setState('idle');
     if (name === 'ball') return this._kick(tk);
     const go = () => {
       if (this._ev !== tk) return;
       if (sc.spot === 'plant') b.dir = 1;
+      if (name === 'tv') { b.dir = -1; this._tvScene = true; }
+      if (name === 'coffee') b.dir = 1;
       b.setState(sc.st); b.setProp(sc.prop || '');
       if (sc.face) b.flash(sc.face, sc.dur);
       let line = sc.say ? rnd(sc.say) : null;
@@ -912,43 +1191,91 @@ class TehnikLiveCard extends HTMLElement {
       if (line) this._say(line, 3200);
       if (name === 'water') { const pl = this.$('plant'); pl.classList.remove('wig'); void pl.offsetWidth; pl.classList.add('wig'); }
       if (sc.walk) { this._walkScene = sc.walk; b.pause = 0; }
-      this._tmE(tk, () => { b.setState('idle'); this._end(); }, sc.dur);
+      this._status();
+      this._tmE(tk, () => { b.setState('idle'); this._end(); this._status(); }, sc.dur);
     };
-    sc.spot ? b.goTo(this._spotX(sc.spot), go, 60) : go();
+    const spot = sc.spot === 'panel' ? 'inv' : sc.spot;
+    if (spot) this._go(1, this._spotX(spot), go, 60);
+    else if (b.level !== 1) this._toGround(go);
+    else go();
   }
   _kick(tk) {
     const b = this._bip, bl = this._ball, W = b.W;
-    if (bl.x < 0) bl.x = W * 0.72;
+    if (bl.x < 0) bl.x = W * 0.7;
     const right = b.x + b.base / 2 < bl.x;
-    b.goTo(right ? bl.x - b.base * 0.78 : bl.x - b.base * 0.1, () => {
+    this._go(1, right ? bl.x - b.base * 0.78 : bl.x - b.base * 0.1, () => {
       if (this._ev !== tk) return;
       b.dir = right ? 1 : -1; b.setState('kick'); b.lookAt(bl.x, 2000);
-      this._tmE(tk, () => { bl.v = b.dir * (220 + Math.random() * 120); b.flash('happy', 1500); this._say(rnd(SC.ball.say), 2000); }, 170);
+      this._tmE(tk, () => { bl.v = b.dir * (200 + Math.random() * 120); b.flash('happy', 1500); this._say(rnd(SC.ball.say), 2000); }, 170);
       this._tmE(tk, () => { b.setState('idle'); this._end(); }, 1500);
     }, 70);
   }
+  _obj(k, el) {
+    const b = this._bip, now = Date.now(), r = el.getBoundingClientRect(), sr = this.$('scene').getBoundingClientRect();
+    b.lookAt(r.left - sr.left + r.width / 2, 2500, clamp((r.top - sr.top - (sr.height - b.floor - b.h * b.s)) / 30, -1.5, 1.5));
+    const s = this._snap || {};
+    if (k === 'fan') { this._fanT = now + 5000; this._lampF = !this.$('scene').classList.contains('lamp'); this._lampT = now + 60000; }
+    if (k === 'tv') this._tvOn = !this._tvOn;
+    if (k === 'win') { const bd = this.$('bird'); bd.classList.remove('fly'); void bd.offsetWidth; bd.classList.add('fly'); }
+    if (k === 'plant') { el.classList.remove('wig'); void el.offsetWidth; el.classList.add('wig'); }
+    if (k === 'ball') { this._ball.v = (Math.random() < 0.5 ? -1 : 1) * (150 + Math.random() * 100); }
+    if (k === 'clock') { b.flash('info:' + new Date().toTimeString().slice(0, 5), 2500); }
+    if (k === 'inv') { this._say(`Інвертор: ${s.kw != null ? s.kw.toFixed(1) + ' кВт' : '—'}${s.pv != null ? ', сонце ' + s.pv.toFixed(1) + ' кВт' : ''}`, 3200); }
+    else if (k === 'bat') { this._say(s.soc != null ? `Батарея ${Math.round(s.soc)}% ${s.bp != null ? (s.bp > 0.05 ? '— заряджається ⚡' : s.bp < -0.05 ? '— віддає енергію' : '') : ''}` : 'Батарея на місці 🔋', 3200); }
+    else if (k === 'clock') this._say('Котра година? Ось 🕒', 2000);
+    else if (OBJ_SAY[k === 'fan' ? 'lamp' : k]) this._say(rnd(OBJ_SAY[k === 'fan' ? 'lamp' : k]), 2400);
+    this._status();
+  }
   _test(x) {
     const now = Date.now(), T = 30000;
+    if (x === 'film') return this._startFilm();
     if (x === 'shock') { this._shockCd = 0; this._trigger('shock'); }
     if (x === 'dance') this._trigger('dance');
     if (x === 'out') { this._testOut = this._testOut > now ? 0 : now + T; this._testSleep = 0; this._end(); }
-    if (x === 'sleep') { this._testSleep = now + 15000; this._testOut = 0; this._awake = 0; this._end(); }
+    if (x === 'sleep') { this._testSleep = this._testSleep > now ? 0 : now + 25000; this._testOut = 0; this._awake = 0; this._end(); }
     if (x === 'warn') { this._tWarn = this._tWarn > now ? 0 : now + T; this._end(); }
-    if (x === 'alarm') { this._tAlarm = this._tAlarm > now ? 0 : now + T; if (!this._sheltered) this._end(); }
+    if (x === 'alarm') { this._tAlarm = this._tAlarm > now ? 0 : now + T; this._end(); }
     if (x === 'wx') { this._tWxI = this._tWx > now ? (this._tWxI % 4) + 1 : 1; this._tWx = now + 45000; }
     if (x === 'guest') { this._lock = 0; this._greet('гостю'); }
     if (x === 'xmas') { this._tXmas = this._tXmas > now ? 0 : now + 60000; this._nyT = this._tXmas ? now + 12000 : 0; }
     if (x === 'scene') { this._end(); this._runScene(rnd(this._scenes())); }
     this._status();
   }
+  /* режим зйомки: усі реакції підряд */
+  _startFilm() {
+    this._stopFilm(); this._card.classList.add('film');
+    const T = (fn, at) => this._film.push(setTimeout(fn, at));
+    const now = () => Date.now();
+    const seq = [
+      [0, () => { this._end(); this._greet('друже'); }],
+      [4500, () => { this._end(); this._runScene('water'); }],
+      [13000, () => { this._shockCd = 0; this._end(); this._trigger('shock'); }],
+      [21000, () => { this._end(); this._testOut = now() + 9000; }],
+      [31000, () => { this._end(); this._tWarn = now() + 8000; }],
+      [40000, () => { this._end(); this._tAlarm = now() + 15000; }],
+      [60000, () => { this._tWxI = 1; this._tWx = now() + 7000; this._end(); this._runScene('umb'); }],
+      [67500, () => { this._tWxI = 2; this._tWx = now() + 6000; this._end(); this._runScene('shiver'); }],
+      [74000, () => { this._tWx = 0; this._tXmas = now() + 12000; this._nyT = now() + 8000; this._end(); }],
+      [86000, () => { this._tXmas = 0; this._nyT = 0; this._end(); this._testSleep = now() + 14000; }],
+      [101000, () => { this._testSleep = 0; this._end(); }],
+      [108000, () => { this._end(); this._trigger('dance'); }],
+      [114000, () => this._stopFilm()],
+    ];
+    seq.forEach(([at, fn]) => T(() => { fn(); this._status(); }, at));
+  }
+  _stopFilm() { (this._film || []).forEach(clearTimeout); this._film = []; if (this._card) this._card.classList.remove('film'); }
   _scenes() {
-    const w = this._wx(), l = ['water', 'fix', 'drink', 'window', 'read', 'squat', 'sweep', 'ball', 'stretch', 'sit'];
+    const w = this._wx(), h = new Date().getHours(), l = ['water', 'fix', 'drink', 'window', 'read', 'squat', 'sweep', 'ball', 'stretch', 'sit'];
+    if (h >= 6 && h < 11) l.push('coffee', 'coffee', 'coffee');
+    if (h >= 18 && h < 23) l.push('tv', 'tv', 'tv');
     if (w.rain) l.push('umb', 'umb', 'window'); if (w.cold) l.push('shiver'); if (w.kind === 'snow') l.push('window');
-    return this._home ? l : l.filter((n) => !SC[n].spot);
+    return this._home ? l : l.filter((n) => !SC[n].spot && n !== 'tv');
   }
   _tap() {
-    const b = this._bip; if (!b || this._sheltered || this._rising) return;
+    const b = this._bip; if (!b) return;
     this._egg(7);
+    if (this._sheltered) { b.flash('alert', 1500); b.say('Тихо, я в укритті 🤫', 2200); return; }
+    if (b.climb) { b.say('Обережно, я на драбині!', 1800); return; }
     if (b.state === 'sleep') { this._awake = Date.now() + 60000; this._testSleep = 0; this._end(); b.flash('wow', 1200); b.say(L.wake); return; }
     const free = this._lock < Date.now() && ['idle', 'torch', 'tired', 'warn'].includes(b.state);
     const r = Math.random();
@@ -974,7 +1301,7 @@ class TehnikLiveCard extends HTMLElement {
     }
   }
   _chatter(dt) {
-    const b = this._bip; if (!b || b.state !== 'idle' || this._cur !== 'idle' || Math.abs(b.v) > 5) return;
+    const b = this._bip; if (!b || b.state !== 'idle' || this._cur !== 'idle' || Math.abs(b.v) > 5 || b.climb) return;
     const s = this._snap || {};
     this._infoT -= dt;
     if (this._infoT <= 0) {
@@ -986,57 +1313,80 @@ class TehnikLiveCard extends HTMLElement {
     }
     if (!this.S.talk) return;
     this._chat -= dt; if (this._chat > 0) return; this._chat = 45 + Math.random() * 60;
-    const w = this._wx(), opts = [...PHR];
+    const w = this._wx(), opts = [...PHR], vac = this._vac;
     if (s.soc != null) opts.push(`Батарея ${Math.round(s.soc)}%. ${s.soc > 60 ? 'Живемо! 😎' : 'Економимо 🤏'}`);
     if (s.kw != null) opts.push(`Зараз будинок їсть ${s.kw.toFixed(1)} кВт`);
     if (s.pv != null && s.pv > 0.3) opts.push(`Сонце дає ${s.pv.toFixed(1)} кВт. Дякую, сонечко ☀️`);
     if (w.hot) opts.push('Спекотно… 🥵 Вентилятор, рятуй!');
     if (w.cold) opts.push('Холодно надворі ❄ Добре, що в мене шарф');
     if (w.rain) opts.push('Дощ стукає по даху… затишно 🌧');
+    if (w.wind != null && w.wind > 8) opts.push('Ого, який вітер! Флюгер аж крутиться 🌬');
+    const sea = this._season();
+    opts.push({ spring: 'Весна! Квіти у дворі 🌸', summer: 'Літо, яблука на дереві 🍎', autumn: 'Осінь, листя падає 🍂', winter: 'Зима! Сніговик у дворі ☃️' }[sea]);
     if (this._isXmas()) opts.push('Скоро Новий рік! 🎄', 'Хо-хо-хо! 🎅');
+    if (this.S.pylko && this._home && vac.x >= 0) { opts.push('Привіт, Пилько! 🧹', 'Пилько, не їж мої гвинтики!'); b.lookAt(vac.x + 11, 2500); }
     const h = new Date().getHours(); if (h >= 6 && h < 10) opts.push('Доброго ранку! Кава? Олійка? ☕');
     b.flash(rnd(['happy', 'wink', 'normal']), 2000); b.say(rnd(opts));
   }
   _fireworks(dt) {
     this._fwT -= dt; if (this._fwT > 0) return; this._fwT = 0.5 + Math.random() * 0.6;
     const fw = this.$('fw'), i = document.createElement('i');
-    i.style.left = (10 + Math.random() * 80) + '%'; i.style.top = (15 + Math.random() * 45) + '%';
+    i.style.left = (6 + Math.random() * 88) + '%'; i.style.top = (10 + Math.random() * 50) + '%';
     i.style.color = rnd(['#ffd84d', '#ff6b9d', '#5ff3ff', '#7dff9a', '#ff5a5a']); i.style.background = 'currentColor';
     fw.appendChild(i); setTimeout(() => i.remove(), 1300);
   }
+  _vacStep(dt) {
+    const el = this.$('vac'), v = this._vac, on = this.S.pylko && this._home;
+    el.classList.toggle('on', on); if (!on) return;
+    const W = this.$('scene').clientWidth, dock = this.$('dock'), dx = dock.offsetLeft - 7, a = W * 0.11 + 10, z = W * 0.89 - 32;
+    if (v.x < 0) v.x = dx;
+    const out = this.$('scene').classList.contains('out'), night = this.$('scene').classList.contains('night');
+    if (out || night) v.tgt = dx;
+    else { v.t -= dt; if (v.t <= 0) { v.t = 8 + Math.random() * 12; v.tgt = Math.random() < 0.3 ? dx : a + Math.random() * (z - a); } }
+    if (v.tgt != null) { const d = v.tgt - v.x; if (Math.abs(d) < 1) { v.x = v.tgt; v.tgt = null; } else { v.dir = Math.sign(d); v.x += v.dir * Math.min(Math.abs(d), 26 * dt); } }
+    el.classList.toggle('dk', Math.abs(v.x - dx) < 2);
+    el.style.transform = `translateX(${v.x.toFixed(1)}px) scaleX(${v.dir})`;
+  }
 
   _drawDark() {
-    const cv = this.$('dark'), room = this.$('room'); if (!cv || !room) return;
+    const cv = this.$('dark'), sc = this.$('scene'); if (!cv || !sc) return;
     const b = this._bip, want = this._home && b && b.state === 'torch' ? 1 : 0;
     this._da += (want - this._da) * 0.06;
     if (this._da < 0.01 && this._daClear) return;
-    const w = room.clientWidth, h = room.clientHeight, dpr = window.devicePixelRatio || 1;
+    const w = sc.clientWidth, h = sc.clientHeight, dpr = window.devicePixelRatio || 1;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     this._daClear = this._da < 0.01; if (this._daClear) return;
-    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(3,6,16,${0.9 * this._da})`; x.fillRect(0, 0, w, h);
-    x.globalCompositeOperation = 'destination-out';
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = `rgba(3,6,16,${0.9 * this._da})`;
+    x.beginPath();
+    x.rect(w * 0.11, 132, w * 0.78, 100);
+    x.rect(w * 0.22, 248, w * 0.56, 96);
+    x.moveTo(w * (0.04 + 0.0092 * 8), 124); x.lineTo(w * 0.5, 34); x.lineTo(w * (0.04 + 0.0092 * 92), 124); x.closePath();
+    x.fill();
+    x.globalCompositeOperation = 'source-atop';
     const cx = b.x + b.base / 2, cy = h - b.floor - b.h * b.s * 0.5;
-    let g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    let g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(255,240,200,.25)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    x.globalCompositeOperation = 'destination-out';
+    g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 60, 0, 7); x.fill();
     if (b.state === 'torch') {
       const [hx, hy] = b.hand(h), R = Math.max(160, w * 0.5), a = b.dir > 0 ? -0.3 : Math.PI + 0.3;
       g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.65, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = g; x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, a - 0.42, a + 0.42); x.closePath(); x.fill();
       x.globalCompositeOperation = 'source-over';
-      g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, `rgba(255,230,150,${0.16 * this._da})`); g.addColorStop(1, 'rgba(255,230,150,0)');
+      g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, `rgba(255,230,150,${0.14 * this._da})`); g.addColorStop(1, 'rgba(255,230,150,0)');
       x.fillStyle = g; x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, a - 0.42, a + 0.42); x.closePath(); x.fill();
     }
     x.globalCompositeOperation = 'source-over';
   }
 
   _ballStep(dt) {
-    const bl = this._ball, el = this.$('ball'), room = this.$('room'); if (!el || !room) return;
-    const W = room.clientWidth; if (bl.x < 0) bl.x = W * 0.72;
+    const bl = this._ball, el = this.$('ball'), sc = this.$('scene'); if (!el || !sc) return;
+    const W = sc.clientWidth, a = W * 0.11 + 8, z = W * 0.89 - 20; if (bl.x < 0) bl.x = W * 0.7;
     if (Math.abs(bl.v) > 1) {
       bl.x += bl.v * dt; bl.v *= Math.max(0, 1 - 1.3 * dt);
-      if (bl.x < 2) { bl.x = 2; bl.v = -bl.v * 0.7; } if (bl.x > W - 16) { bl.x = W - 16; bl.v = -bl.v * 0.7; }
-      bl.r += bl.v * dt / 7;
+      if (bl.x < a) { bl.x = a; bl.v = -bl.v * 0.7; } if (bl.x > z) { bl.x = z; bl.v = -bl.v * 0.7; }
+      bl.r += bl.v * dt / 6;
     }
     el.style.transform = `translateX(${bl.x.toFixed(1)}px) rotate(${bl.r.toFixed(2)}rad)`;
   }
@@ -1049,10 +1399,13 @@ class TehnikLiveCard extends HTMLElement {
     const b = this._bip;
     if (b && !paused) {
       const now = Date.now();
-      if (this._lock < now) { const m = this._mode(); if (m !== this._cur) this._enter(m); }
-      /* укриття */
-      if (this._sinking) { b.lift -= dt * 70; if (b.lift < -(b.h * b.s + 6)) { b.lift = -(b.h * b.s + 6); this._sinking = false; this._sheltered = true; this.$('hatch').classList.remove('open'); this.$('shl').classList.add('on'); this._status(); } }
-      if (this._rising) { b.lift += dt * 70; if (b.lift >= 0) { b.lift = 0; this._rising = this._sheltered = false; this.$('hatch').classList.remove('open'); this._lock = 0; this._cur = null; b.flash('happy', 2500); this._say(L.clear, 3200); } }
+      if (this._lock < now && !b.climb) { const m = this._mode(); if (m !== this._cur) this._enter(m); }
+      /* люк і підвал */
+      if (this._home) {
+        const down = b.level === 0 || (b.climb && b.floor < FLOOR[1] - 1);
+        this.$('hatch').classList.toggle('open', !!down);
+        this.$('bas').classList.toggle('lit', b.level === 0 || !!b.climb || this._cur === 'shelter');
+      }
       /* одяг, настрій, статус — раз на секунду */
       this._tick -= dt;
       if (this._tick <= 0) {
@@ -1066,13 +1419,16 @@ class TehnikLiveCard extends HTMLElement {
         }
       }
       /* сценки */
-      if (this._cur === 'idle' && this.S.scenes && this._lock < now) { this._sceneT -= dt; if (this._sceneT <= 0) { this._sceneT = 20 + Math.random() * 30; this._runScene(rnd(this._scenes())); } }
+      if (this._cur === 'idle' && this.S.scenes && this._lock < now && (b.level === 1 || !this._home) && !b.climb && b.target === null) {
+        this._sceneT -= dt; if (this._sceneT <= 0) { this._sceneT = 20 + Math.random() * 30; this._runScene(rnd(this._scenes())); }
+      }
       const wsp = { torch: 38, tired: 25, warn: 95 }[b.state] || 52;
-      const wander = (this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && !this._sinking && !this._sheltered) || (this._walkScene > 0);
+      const onGround = !this._home || b.level === 1;
+      const wander = onGround && !b.climb && ((this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && this._cur !== 'shelter') || this._walkScene > 0);
       b.update(dt, wander, this._walkScene || wsp);
-      if (this._home) { this._drawDark(); this._ballStep(dt); }
+      if (this._home) { this._drawDark(); this._ballStep(dt); this._vacStep(dt); }
       this._chatter(dt);
-      if (this._isNY()) { this._fireworks(dt); if (this._cur === 'idle' && this._lock < now) { const tk = this._event(5000); b.setState('dance'); this._say(L.ny, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 4500); } }
+      if (this._isNY()) { this._fireworks(dt); if (this._cur === 'idle' && this._lock < now && onGround) { const tk = this._event(5000); b.setState('dance'); this._say(L.ny, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 4500); } }
       ['_testOut', '_testSleep', '_tAlarm', '_tWarn', '_tWx', '_tXmas'].forEach((k) => { if (this[k] && this[k] < now) { this[k] = 0; this._status(); } });
     }
     this._raf = requestAnimationFrame(this._loop);
