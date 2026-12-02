@@ -5,7 +5,7 @@
  * Ліцензія: CC BY-NC-SA 4.0
  */
 (() => {
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const TAG = 'tehnik-live-card';
 const LS = 'tehnik-live:settings';
 const LSC = 'tehnik-live:sources';
@@ -49,10 +49,12 @@ const SC = {
   shiver: { st: 'shiver', dur: 3500, say: ['Бррр… холоднеча ❄'] },
   coffee: { spot: 'table', st: 'drink', prop: 'cup', dur: 6000, say: ['Ранкова кава… тобто олійка ☕', 'Без кави не прокинутись'] },
   tv: { spot: 'tv', st: 'tv', dur: 12000, say: ['Що там по телевізору? 📺', 'О, передача про інвертори!'] },
+  solder: { spot: 'workbench', st: 'solder', prop: 'iron', dur: 7000, say: ['Паяю плату… обережно, гаряче 🔥', 'Ще один контакт — і готово'] },
+  bike: { spot: 'bike', st: 'bike', dur: 7000, say: ['Кручу педалі — роблю кіловати! 🚴', 'Велогенератор: 100 Вт чистої сили'] },
 };
 const FACE_OF = { shock: 'x', dizzy: 'bsod', dance: 'happy', sleep: 'sleepy', tired: 'tired', torch: 'alert', water: 'happy', fix: 'think',
   drink: 'happy', read: 'think', squat: 'angry', sweep: 'normal', wave: 'love', stretch: 'yawn', sit: 'normal', kick: 'happy', flip: 'happy',
-  warn: 'alert', umb: 'happy', alert: 'alert', shiver: 'cold', climb: 'normal', shelter: 'alert', tv: 'wow' };
+  warn: 'alert', umb: 'happy', alert: 'alert', shiver: 'cold', climb: 'normal', shelter: 'alert', tv: 'wow', solder: 'think', bike: 'angry' };
 
 const loadS = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(LS) || '{}') }; } catch (e) { return { ...DEF }; } };
 const saveS = (s) => { try { localStorage.setItem(LS, JSON.stringify(s)); } catch (e) {} };
@@ -131,6 +133,7 @@ function bipSVG(Lg, tc, uid) {
   <g class="p-cup"><rect x="70" y="${Y(83)}" width="9" height="10" rx="1.5" fill="#fff"/><rect x="77" y="${Y(84)}" width="2" height="8" fill="#8b5a2b"/><path d="M73 ${Y(83)}q2-4 4 0" stroke="#fff" stroke-width="1.5" fill="none"/><path class="steam" d="M82 ${Y(86)}q1 1 2 0t2 0M82 ${Y(89)}q1 1 2 0t2 0" stroke="#cfd6df" stroke-width="1" fill="none"/></g>
   <g class="p-book" transform="rotate(60 68.5 ${Y(88)})"><rect x="57" y="${Y(79)}" width="23" height="15" rx="1.5" fill="#2f6fb5"/><rect x="58.5" y="${Y(80.5)}" width="9.5" height="12" fill="#fff"/><rect x="69" y="${Y(80.5)}" width="9.5" height="12" fill="#f4f4f4"/><path d="M60 ${Y(84)}h6M60 ${Y(87)}h6M71 ${Y(84)}h6M71 ${Y(87)}h6" stroke="#9aa3b2" stroke-width=".8"/></g>
   <g class="p-broom"><rect x="67.5" y="${Y(88)}" width="2" height="30" fill="#a0703f"/><path d="M63 ${Y(118)}h11l3 10h-17z" fill="#e8b23a"/></g>
+  <g class="p-iron"><rect x="66.5" y="${Y(89)}" width="4" height="8" rx="1.5" fill="#e2483d"/><rect x="67.8" y="${Y(97)}" width="1.4" height="7" fill="#9aa3b2"/><circle class="tip" cx="68.5" cy="${Y(105)}" r="1.3" fill="#ffd84d"/></g>
   <g class="p-sign"><rect x="67.8" y="${Y(88)}" width="1.5" height="16" fill="#a0703f"/><g transform="rotate(180 68.5 ${Y(110)})"><rect x="55" y="${Y(103)}" width="27" height="14" rx="2" fill="#ffc928" stroke="#7a5600"/><text x="68.5" y="${Y(112.5)}" text-anchor="middle" font-size="8" font-weight="700" font-family="sans-serif" fill="#1a1300">!!!</text></g></g>
   <path d="M64 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="#46556a"/>
  </g>
@@ -149,8 +152,8 @@ const BUDDY_CSS = `
 .buddy svg *{transform-box:view-box}
 .bubble{position:absolute;z-index:6;background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.3;max-width:210px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
 .bubble.show{opacity:1;transform:none}
-.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign{display:none}
-.prop-can .p-can,.prop-drv .p-drv,.prop-cup .p-cup,.prop-book .p-book,.prop-broom .p-broom,.prop-sign .p-sign{display:inline}
+.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign,.p-iron{display:none}
+.prop-iron .p-iron,.prop-can .p-can,.prop-drv .p-drv,.prop-cup .p-cup,.prop-book .p-book,.prop-broom .p-broom,.prop-sign .p-sign{display:inline}
 .wear-scarf .scarf,.wear-xhat .xhat{display:inline}
 .wear-sweat .sweat{display:inline;animation:fall2 1.4s infinite}
 .face .ey{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
@@ -213,6 +216,15 @@ const BUDDY_CSS = `
 .st-sleep .leg-f,.st-sleep .leg-b,.st-read .leg-f,.st-read .leg-b,.st-sit .leg-f,.st-sit .leg-b,.st-shelter .leg-f,.st-shelter .leg-b,.st-tv .leg-f,.st-tv .leg-b{transform:rotate(-84deg)}
 .st-shelter .arm-f,.st-shelter .arm-b{transform:rotate(-20deg)}
 .st-tv .upper{animation:breathe 3s ease-in-out infinite}
+.st-solder .arm-f{animation:solderA .3s ease-in-out infinite alternate}
+@keyframes solderA{from{transform:rotate(-58deg)}to{transform:rotate(-46deg)}}
+.st-solder .head{transform:rotate(7deg)}
+.st-solder .tip{animation:flick .15s infinite}
+.st-bike .all{transform:translateY(calc(var(--sit,22px) * .45))}
+.st-bike .leg-f{animation:swing .3s linear infinite alternate}
+.st-bike .leg-b{animation:swing .3s linear infinite alternate-reverse}
+.st-bike .arm-f,.st-bike .arm-b{transform:rotate(-70deg)}
+.st-bike .upper{animation:bob .15s ease-in-out infinite alternate}
 .st-climb .arm-f{animation:climbA .45s ease-in-out infinite alternate}
 .st-climb .arm-b{animation:climbB .45s ease-in-out infinite alternate}
 .st-climb .leg-f{animation:swing .45s ease-in-out infinite alternate}
@@ -491,10 +503,60 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .bas .bl{position:absolute;left:58%;top:0;width:2px;height:10px;background:#555}
 .bas .bb{position:absolute;left:calc(58% - 5px);top:10px;width:12px;height:12px;border-radius:50%;background:#ffd84d}
 .bas.lit .bb{box-shadow:0 0 40px 18px rgba(255,220,120,.4)}
-.bas .bench{position:absolute;left:55%;width:22%;bottom:12px;height:5px;background:#8a5a3c}
+.bas .bench{position:absolute;left:63%;width:21%;bottom:12px;height:5px;background:#8a5a3c}
 .bas .bench::before,.bas .bench::after{content:"";position:absolute;top:5px;width:4px;height:12px;background:#8a5a3c}
 .bas .bench::before{left:3px}.bas .bench::after{right:3px}
-.bas .shelf{position:absolute;left:4%;width:16%;top:36px;height:4px;background:#8a5a3c}
+.bas .shelf{position:absolute;left:2%;width:12%;top:26px;height:3px;background:#8a5a3c}
+.bas .shelf2{top:46px}
+.bas .jar{position:absolute;bottom:3px;width:6px;height:9px;border-radius:2px 2px 1px 1px;background:#7fb35a;box-shadow:inset 0 2px 0 #c9d3de}
+.bas .jar.t{background:#e2483d}.bas .jar.y{background:#e8b23a}
+.bas .crate{position:absolute;left:2%;width:12%;bottom:0;height:13px;background:repeating-linear-gradient(0deg,#8a5a3c 0 3px,#6b4429 3px 5px);border-radius:1px}
+.bas .crate::before{content:"";position:absolute;left:2px;right:2px;top:-4px;height:6px;border-radius:3px;background:radial-gradient(circle at 25% 50%,#c9a36a 30%,transparent 32%),radial-gradient(circle at 60% 50%,#b8915a 30%,transparent 32%),radial-gradient(circle at 85% 50%,#c9a36a 30%,transparent 32%)}
+.bas .wbench{position:absolute;left:26%;width:22%;bottom:0;height:24px;border-top:4px solid #8a5a3c;box-sizing:border-box}
+.bas .wbench::before,.bas .wbench::after{content:"";position:absolute;bottom:0;top:0;width:3px;background:#8a5a3c}
+.bas .wbench::before{left:2px}.bas .wbench::after{right:2px}
+.bas .peg{position:absolute;left:27%;width:20%;top:18px;height:24px;background:#c9b38f;border-radius:2px;background-image:radial-gradient(1px 1px at 4px 4px,#8a7a5c 50%,transparent),linear-gradient(#c9b38f,#c9b38f);background-size:6px 6px,100% 100%}
+.bas .peg i{position:absolute;top:4px;width:3px;height:14px;background:#5b6b7d;border-radius:1px}
+.bas .peg i:nth-child(1){left:20%}.bas .peg i:nth-child(2){left:45%;background:#e2483d;height:11px}.bas .peg i:nth-child(3){left:70%;transform:rotate(20deg)}
+.bas .spk{position:absolute;left:44%;bottom:24px;width:6px;height:6px;border-radius:50%;background:#ffe066;box-shadow:0 0 8px 3px #ffd84d;display:none;animation:flick .12s infinite}
+.solder .bas .spk{display:block}
+.bas .bike{position:absolute;left:50%;width:12%;min-width:22px;bottom:0;height:24px}
+.bas .bike svg{width:100%;height:100%;overflow:visible}
+.bas .bike .wh{transform-box:fill-box;transform-origin:center}
+.biking .bas .bike .wh{animation:spin .4s linear infinite}
+.bas .gb{position:absolute;left:54%;top:16px;width:9px;height:11px;border-radius:50% 50% 40% 40%;background:#5b6b7d;transition:all .4s}
+.biking .bas .gb{background:#fff3b0;box-shadow:0 0 22px 10px rgba(255,230,140,.55)}
+.bas .suit{position:absolute;left:86%;width:9%;min-width:16px;bottom:0;height:14px;border-radius:2px;background:#c73a30;border-top:2px solid #8e2a22}
+.bas .suit::before{content:"";position:absolute;left:30%;top:-6px;width:40%;height:4px;border:2px solid #8e2a22;border-bottom:0;border-radius:3px 3px 0 0}
+.bas .suit::after{content:"+";position:absolute;inset:0;color:#fff;font:700 9px/12px sans-serif;text-align:center}
+.bas .boil{position:absolute;right:2%;width:10%;min-width:18px;top:8px;height:36px;border-radius:3px;background:#eef1f4;border:1px solid #9aa8ba;box-sizing:border-box;cursor:pointer}
+.bas .boil i{position:absolute;left:50%;top:18px;width:8px;height:9px;margin-left:-4px;border-radius:2px;background:#1b2738;overflow:hidden}
+.bas .boil i::after{content:"";position:absolute;left:1px;right:1px;bottom:0;height:7px;border-radius:50% 50% 30% 30%;background:#ff9a3c;box-shadow:0 0 4px #ffb35c;opacity:0;animation:flame .5s ease-in-out infinite alternate}
+.heat .bas .boil i::after{opacity:1}
+.bas .boil::after{content:"";position:absolute;left:50%;bottom:-8px;width:2px;height:8px;background:#9aa8ba}
+@keyframes flame{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
+.bas .wsh{position:absolute;left:64%;width:22%;top:24px;height:3px;background:#8a5a3c}
+.bas .radio{position:absolute;left:66%;width:11px;height:8px;top:16px;border-radius:2px;background:#3d4a5c;cursor:pointer}
+.bas .radio::before{content:"";position:absolute;left:2px;top:2px;width:4px;height:4px;border-radius:50%;background:#9aa8ba}
+.bas .radio::after{content:"";position:absolute;right:1px;top:-6px;width:1px;height:6px;background:#3d4a5c;transform:rotate(20deg)}
+.radio-on .bas .radio::before{background:#ffd84d;box-shadow:0 0 6px #ffd84d}
+.bas .router{position:absolute;left:76%;width:12px;height:5px;top:19px;border-radius:2px;background:#e9edf2}
+.bas .router::after{content:"";position:absolute;left:2px;top:1px;width:8px;height:2px;background:repeating-linear-gradient(90deg,#49d16b 0 2px,transparent 2px 3px);animation:antblink .7s infinite}
+.car{position:absolute;left:-14px;top:206px;width:66px;height:32px;z-index:3;cursor:pointer}
+.car svg{width:100%;height:100%;overflow:visible}
+.car .port{animation:antblink 1.4s infinite}
+.evc .car .port{fill:#49d16b;animation:antblink .5s infinite}
+.star{position:absolute;left:78.5%;top:66px;width:18px;height:16px;z-index:2;cursor:pointer}
+.star svg{width:100%;height:100%;overflow:visible}
+.star .led{animation:antblink 1.8s infinite}
+.out .star .led{animation-duration:.6s}
+.cat{position:absolute;left:0;top:0;width:22px;height:16px;z-index:3;cursor:pointer;transition:none}
+.cat svg{width:100%;height:100%;overflow:visible}
+.cat.sl{z-index:5}.cat .cs{display:none}.cat.sl .cs{display:inline}.cat.sl .cw{display:none}
+.cat .tl{transform-box:fill-box;transform-origin:0 100%;animation:tail 1.6s ease-in-out infinite alternate}
+@keyframes tail{from{transform:rotate(-10deg)}to{transform:rotate(14deg)}}
+.cat.mv .cw .bd{animation:bob .2s ease-in-out infinite alternate}
+.cat .zz{font:700 6px sans-serif;fill:#9fb8e8;animation:rise 2s infinite}
 .bas .shelf i{position:absolute;bottom:4px;width:6px;height:13px;border-radius:2px;background:#7cc4ff}
 .bas .shelf i:nth-child(2){left:9px}.bas .shelf i:nth-child(3){left:18px;background:#e2483d;width:8px;height:10px}
 .shl{position:absolute;left:50%;top:262px;transform:translateX(-50%);font-size:11px;background:rgba(0,0,0,.65);color:#fff;padding:3px 7px;border-radius:8px;white-space:nowrap;z-index:6;display:none}
@@ -641,6 +703,8 @@ const TREE_SVG = `<svg viewBox="0 0 78 108"><rect x="32" y="56" width="8" height
 const XTREE_SVG = `<svg viewBox="0 0 34 60"><rect x="15" y="50" width="4" height="10" fill="#6b4429"/><polygon points="17,6 30,26 4,26" fill="#2e8b57"/><polygon points="17,16 33,40 1,40" fill="#2e8b57"/><polygon points="17,28 34,52 0,52" fill="#277a4c"/><path d="M17 0l1.8 4h4l-3.2 2.4 1.2 4-3.8-2.6-3.8 2.6 1.2-4L11.2 4h4z" fill="#ffd84d"/><circle class="lt" cx="12" cy="22" r="1.6" fill="#ff5a5a"/><circle class="lt" cx="21" cy="24" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="9" cy="36" r="1.6" fill="#ffd84d"/><circle class="lt" cx="24" cy="35" r="1.6" fill="#ff6b9d"/><circle class="lt" cx="16" cy="44" r="1.6" fill="#49d16b"/><circle class="lt" cx="6" cy="48" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="27" cy="48" r="1.6" fill="#ff5a5a"/></svg>`;
 const FLOOR = { 0: 12, 1: 120, 2: 228 };
 const OBJ_SAY = {
+  car: ['Наша машинка 🚗', 'Заряджаю від сонця — безкоштовно!'], star: ['Starlink: інтернет є навіть без світла 🛰'], boil: ['Котел гріє підвал 🔥', 'Тепло — це теж енергія'],
+  radio: ['📻 Слухаю новини…'], suit: ['Тривожна валіза зібрана ✅'], cat: ['Мяу! 🐱 — каже кіт', 'Кіт мене не слухається 😅', 'Котику, не лізь до інвертора!'],
   fan: ['Вітерець! 🌬', 'Охолоджую процесори'], tv: ['О, мультики! 📺', 'Вимикаю, досить телевізора'], win: ['Пташка! 🐦', 'Привіт, пташко!'],
   plant: ['Не чіпай, воно росте 🌱'], fridge: ['Холодненька олійка ❄', 'Там тільки олива і батарейки'], vac: ['Пилько каже: «біп-біп» 🧹', 'Пилько, ти молодець!'],
   lamp: ['Світло! 💡', 'Економимо кіловати'], ball: ['М’ячик! ⚽']
@@ -669,6 +733,10 @@ class TehnikLiveCard extends HTMLElement {
           { name: 'shock_kw', selector: { number: { min: 0.5, max: 200, step: 0.5, mode: 'box', unit_of_measurement: 'кВт' } } },
           { name: 'cool_kw', selector: { number: { min: 0.5, max: 200, step: 0.5, mode: 'box', unit_of_measurement: 'кВт' } } },
         ] },
+        { name: 'g_home', type: 'expandable', flatten: true, title: '🏠 Дім', schema: [
+          { name: 'ev_power_entity', selector: ent('sensor') },
+          { name: 'boiler_entity', selector: ent() },
+        ] },
         { name: 'g_weather', type: 'expandable', flatten: true, title: '🌦 Погода', schema: [
           { name: 'weather_entity', selector: ent('weather') },
         ] },
@@ -684,6 +752,7 @@ class TehnikLiveCard extends HTMLElement {
       ],
       computeLabel: (s) => ({
         auto_sources: 'Брати сутності з карток Deye · LCD і «Графік відключень»', deye_card: 'Картка Deye · LCD (назва)', grafik_place: 'Локація графіка (сенсор)',
+        ev_power_entity: 'Зарядка електромобіля (потужність)', boiler_entity: 'Котел опалення',
         power_entity: 'Потужність навантаження', battery_entity: 'Заряд батареї (SOC, %)', battery_power_entity: 'Потужність батареї',
         battery_power_invert: 'Інвертувати знак потужності батареї', grid_entity: 'Наявність мережі', grid_invert: 'Інвертувати стан мережі',
         grid_power_entity: 'Потужність мережі', grid_power_invert: 'Інвертувати знак потужності мережі',
@@ -693,6 +762,7 @@ class TehnikLiveCard extends HTMLElement {
       }[s.name] || s.title),
       computeHelper: (s) => ({
         auto_sources: 'Ручні поля нижче мають перевагу над автоматичними',
+        boiler_entity: 'climate, switch або binary_sensor. Без нього котел гріє взимку або нижче +10 °C',
         deye_card: 'Порожньо — Біп запитає на будинку, якщо карток кілька',
         battery_power_entity: 'Додатне значення = заряд. Якщо навпаки — увімкни інвертування',
         grid_power_entity: 'Додатне значення = споживання з мережі. Якщо навпаки — увімкни інвертування',
@@ -752,7 +822,7 @@ class TehnikLiveCard extends HTMLElement {
     try { this._localCh = JSON.parse(localStorage.getItem(LSC) || '{}'); } catch (e) { this._localCh = {}; }
     Object.assign(this, { _lock: 0, _cur: null, _awake: 0, _testOut: 0, _testSleep: 0, _tAlarm: 0, _tWarn: 0, _tWx: 0, _tWxI: 0, _tXmas: 0, _shockCd: 0,
       _da: 0, _tms: [], _film: [], _taps: [], _chat: 40, _sceneT: 15, _infoT: 25, _tick: 0, _pers: {}, _ball: { x: -1, v: 0, r: 0 }, _fwT: 0, _nyT: 0,
-      _warnSay: 0, _vac: { x: -1, tgt: null, t: 6, dir: 1 }, _lampF: null, _lampT: 0, _tvOn: false, _fanT: 0, _ev: 0 });
+      _warnSay: 0, _vac: { x: -1, tgt: null, t: 6, dir: 1 }, _lampF: null, _lampT: 0, _tvOn: false, _fanT: 0, _ev: 0, _cat: { x: -1, tgt: null, t: 3, dir: 1, flee: 0 } });
     const u = Math.random().toString(36).slice(2, 7);
     const root = this.attachShadow({ mode: 'open' });
     root.innerHTML = `<style>${BUDDY_CSS}${CARD_CSS}</style>
@@ -768,8 +838,18 @@ class TehnikLiveCard extends HTMLElement {
   <div class="leaves"><i></i><i></i><i></i><i></i></div>
   <div class="soil"></div><div class="grass"></div><div class="flowers"></div>
   <div class="pole"></div><div class="bush"></div>
+  <div class="car" data-o="car"><svg viewBox="0 0 66 32"><path d="M4 22q0-6 6-7l9-7q3-2 7-2h14q4 0 7 3l6 6q8 1 9 7v4H4z" fill="#2f6fb5"/><path d="M21 9q2-1.5 5-1.5h6V15H14zM35 7.5h5q3 0 5 2l4 5.5H35z" fill="#bfe3ff"/><path d="M4 22h58" stroke="#245a96" stroke-width="1"/><circle cx="16" cy="26" r="5.5" fill="#1b2230"/><circle cx="16" cy="26" r="2.2" fill="#9aa8ba"/><circle cx="51" cy="26" r="5.5" fill="#1b2230"/><circle cx="51" cy="26" r="2.2" fill="#9aa8ba"/><rect x="58" y="18" width="4" height="2.5" rx="1" fill="#ffd84d"/><circle class="port" cx="8" cy="18" r="1.6" fill="#5ff3ff"/></svg></div>
   <div class="fence"></div><div class="snowman"></div>
-  <div class="bas" id="bas"><div class="bl"></div><div class="bb"></div><div class="shelf"><i></i><i></i><i></i></div><div class="bench"></div></div>
+  <div class="bas" id="bas"><div class="bl"></div><div class="bb"></div>
+   <div class="shelf"><i class="jar" style="left:1px"></i><i class="jar t" style="left:9px"></i><i class="jar y" style="left:17px"></i></div>
+   <div class="shelf shelf2"><i class="jar t" style="left:2px"></i><i class="jar" style="left:10px"></i><i class="jar" style="left:18px;background:#7cc4ff"></i></div>
+   <div class="crate"></div>
+   <div class="peg"><i></i><i></i><i></i></div><div class="wbench" id="wbench"></div><div class="spk"></div>
+   <div class="gb"></div><div class="bike" id="bike"><svg viewBox="0 0 26 24"><circle class="wh" cx="18" cy="17" r="6" fill="none" stroke="#3d4a5c" stroke-width="2" stroke-dasharray="4 2"/><path d="M5 23h16M8 23l3-12h7l-1 6M11 11l-2-3h4" stroke="#5b6b7d" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="7" y="6" width="7" height="2.5" rx="1" fill="#2b3445"/></svg></div>
+   <div class="wsh"></div><div class="radio" data-o="radio"></div><div class="router"></div>
+   <div class="bench"></div><div class="suit" data-o="suit"></div>
+   <div class="boil" data-o="boil"><i></i></div>
+  </div>
   <div class="found"></div>
   <div class="gf" id="gf"></div>
   <div class="slab"></div>
@@ -778,6 +858,7 @@ class TehnikLiveCard extends HTMLElement {
   <div class="smk"><i></i><i></i><i></i></div>
   ${ROOF_SVG(u)}
   <div class="vane"><svg viewBox="0 0 22 16"><path d="M11 16V4" stroke="#3a3f4a" stroke-width="1.5"/><g class="vr"><path d="M3 5h16l-3-3M19 5l-3 3" stroke="#3a3f4a" stroke-width="1.5" fill="none"/></g><circle cx="11" cy="4" r="1.6" fill="#ffd84d"/></svg></div>
+  <div class="star" data-o="star"><svg viewBox="0 0 18 16"><path d="M9 16V9" stroke="#9aa8ba" stroke-width="1.6"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="#f4f6f8" stroke="#9aa8ba" stroke-width=".8" transform="rotate(-18 9 6)"/><circle class="led" cx="9" cy="11.5" r="1" fill="#5ff3ff"/></svg></div>
   <div class="beacon"></div>
   <button class="tsign" id="tsign" aria-label="ТЕХНіКА">Т</button>
   <div class="abed" id="abed"><div class="hb"></div><div class="lg"></div><div class="mt"></div><div class="pw"></div></div>
@@ -797,6 +878,7 @@ class TehnikLiveCard extends HTMLElement {
   <div class="bucket"></div><div class="drip"></div>
   <svg class="ball" data-o="ball" id="ball" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6.5" fill="#fff" stroke="#333" stroke-width=".8"/><path d="M7 4.2l2.4 1.8-.9 2.8H5.5l-.9-2.8z" fill="#222"/></svg>
   <div class="vac" data-o="vac" id="vac"></div>
+  <div class="cat" id="cat" data-o="cat"><svg viewBox="0 0 22 16"><g class="cw"><path class="tl" d="M3 10q-3-4 0-8" stroke="#e8913a" stroke-width="2" fill="none" stroke-linecap="round"/><g class="bd"><ellipse cx="9" cy="11" rx="7" ry="4" fill="#e8913a"/><circle cx="16.5" cy="7.5" r="4" fill="#e8913a"/><path d="M13.5 5l0.5-4 2.5 3M17 4l2.5-3 0.5 4" fill="#e8913a"/><circle cx="18" cy="7" r=".8" fill="#1b2230"/><path d="M6 14v2M10 14v2M13 14v2" stroke="#c46f22" stroke-width="1.6"/><path d="M5 9h3M5 11h3" stroke="#c46f22" stroke-width=".8"/></g></g><g class="cs"><ellipse cx="11" cy="12" rx="8" ry="4" fill="#e8913a"/><circle cx="17" cy="11" r="3.2" fill="#e8913a"/><path d="M15 9l.5-3 2 2M18 8l2-2 .3 3" fill="#e8913a"/><path d="M4 13q4 3 10 1" stroke="#c46f22" stroke-width="1.4" fill="none"/><text class="zz" x="17" y="4">z</text></g></svg></div>
   <svg class="flows" id="flows"></svg>
   <div class="blanket" id="blanket"></div>
   <canvas id="dark"></canvas>
@@ -919,8 +1001,9 @@ class TehnikLiveCard extends HTMLElement {
       bat: `M${X(0.17)} 180V183H${X(0.245)}V186`,
       load: `M${X(0.21)} 152H${X(0.47)}V146`,
       grid: `M${X(0.05)} 134Q${X(0.08)} 146 ${X(0.11) - 0} 142L${X(0.13)} 150`,
+      ev: `M${X(0.11)} 206Q${X(0.09)} 226 46 224`,
     };
-    const col = { pv: '#ffd84d', bat: '#49d16b', load: '#5ff3ff', grid: '#ff9a3c' };
+    const col = { pv: '#ffd84d', bat: '#49d16b', load: '#5ff3ff', grid: '#ff9a3c', ev: '#7dff9a' };
     this.$('flows').innerHTML = Object.keys(P).map((k) => `<path class="w ${k === 'grid' ? 'gw' : ''}" d="${P[k]}"/><path class="d" id="f-${k}" d="${P[k]}" stroke="${col[k]}"/>`).join('');
     this._fl = {}; Object.keys(P).forEach((k) => { this._fl[k] = this.$('f-' + k); });
     this._flowState = '';
@@ -934,7 +1017,9 @@ class TehnikLiveCard extends HTMLElement {
     if (name === 'plant') return el('plant').offsetLeft - B * 0.72;
     if (name === 'table') return mid(el('table'));
     if (name === 'tv') return mid(el('tv')) + B * 1.1;
-    if (name === 'bench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.66 - B / 2; }
+    if (name === 'bench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.74 - B / 2; }
+    if (name === 'workbench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.33 - B / 2; }
+    if (name === 'bike') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.55 - B / 2; }
     return b ? b.x : 0;
   }
   /* маршрут з урахуванням поверхів і драбин */
@@ -1226,7 +1311,8 @@ class TehnikLiveCard extends HTMLElement {
     const night = sun ? sun.state === 'below_horizon' : (hr >= 22 || hr < 7);
     const alarm = c.alarm_entity || c.alarm_warn_entity ? (this._truthy(c.alarm_entity) ? 2 : this._truthy(c.alarm_warn_entity) ? 1 : 0) : (D.alarm || 0);
     const out = c.outage_entity ? this._outage() : (c.auto_sources !== false ? this._placeOut() || { min: null } : { min: null });
-    const p = this._snap; this._snap = { kw, pv, bp, gp, soc, grid, night, alarm, outMin: out.min, outSoon: !!out.soon, hasGrid: !!(c.grid_entity || D.grid != null) };
+    const ev = this._kw(c.ev_power_entity);
+    const p = this._snap; this._snap = { kw, pv, bp, gp, soc, grid, night, alarm, ev, outMin: out.min, outSoon: !!out.soon, hasGrid: !!(c.grid_entity || D.grid != null) };
     if (p && this._bip) {
       if (kw != null && p.kw != null && kw >= c.shock_kw && p.kw < c.shock_kw) this._trigger('shock');
       if (soc != null && p.soc != null && soc >= 100 && p.soc < 100) this._trigger('dance');
@@ -1250,6 +1336,7 @@ class TehnikLiveCard extends HTMLElement {
     if (s.outMin != null && s.outMin > 0 && s.outMin < 360) { const m = Math.round(s.outMin); parts.push(`⏰ ${m >= 60 ? Math.floor(m / 60) + ' год ' + (m % 60 ? (m % 60) + ' хв' : '') : m + ' хв'}`.trim()); }
     if (wx.state) parts.push(`${{ rain: '🌧', storm: '⛈', snow: '❄️', fog: '🌫', cloudy: '☁️', clear: s.night ? '🌙' : '☀️' }[wx.kind]}${wx.temp != null ? ' ' + Math.round(wx.temp) + '°' : ''}`);
     if (s.alarm === 2 || this._tAlarm > now) parts.push('🚨 Тривога');
+    if (s.ev != null && s.ev > 0.05) parts.push(`🚗 ${s.ev.toFixed(1)} кВт`);
     const moods = { idle: 'гуляє вдома', torch: 'світить ліхтариком', sleep: 'спить на горищі', tired: 'втомився', event: 'зайнятий', scene: 'має справи',
       shelter: 'в укритті', warn: 'попереджає про відключення' };
     const mood = !this._home ? 'гуляє по дашборду' : (moods[this._cur] || 'вдома');
@@ -1270,6 +1357,10 @@ class TehnikLiveCard extends HTMLElement {
     ['rain', 'storm', 'snow', 'fog', 'cloudy'].forEach((k) => cl('w-' + k, wx.kind === k));
     ['spring', 'summer', 'autumn', 'winter'].forEach((k) => cl('s-' + k, this._season() === k));
     cl('xmas', this._isXmas());
+    const bo = this._st(c.boiler_entity);
+    cl('heat', bo ? (['heat', 'on', 'heating', 'auto'].includes(String(bo.state).toLowerCase()) || bo.attributes.hvac_action === 'heating') && bo.attributes.hvac_action !== 'idle' : (this._season() === 'winter' || (wx.temp != null && wx.temp < 10)));
+    cl('evc', s.ev != null && s.ev > 0.05);
+    cl('radio-on', this._cur === 'shelter');
     const al = this._tAlarm > now ? 2 : s.alarm; cl('al-red', al === 2); cl('al-yel', al === 1);
     const lampOn = this._lampT > now && this._lampF != null ? this._lampF : (night && !out);
     cl('lamp', lampOn);
@@ -1294,7 +1385,7 @@ class TehnikLiveCard extends HTMLElement {
     /* потоки енергії */
     if (this._fl) {
       const f = { pv: s.pv != null && s.pv > 0.05 ? 1 : 0, load: s.kw != null && s.kw > 0.05 && !(out && (s.soc == null)) ? 1 : 0,
-        bat: s.bp != null && Math.abs(s.bp) > 0.05 ? (s.bp > 0 ? 1 : -1) : 0, grid: !out && s.gp != null && Math.abs(s.gp) > 0.05 ? (s.gp > 0 ? 1 : -1) : 0 };
+        bat: s.bp != null && Math.abs(s.bp) > 0.05 ? (s.bp > 0 ? 1 : -1) : 0, ev: s.ev != null && s.ev > 0.05 ? 1 : 0, grid: !out && s.gp != null && Math.abs(s.gp) > 0.05 ? (s.gp > 0 ? 1 : -1) : 0 };
       const key = JSON.stringify(f);
       if (key !== this._flowState) {
         this._flowState = key;
@@ -1306,11 +1397,15 @@ class TehnikLiveCard extends HTMLElement {
   /* ---------- поведінка ---------- */
   _mode() {
     const now = Date.now(), s = this._snap || {};
-    if (s.alarm === 2 || this._tAlarm > now) return 'shelter';
-    if (s.grid === false || this._testOut > now) return 'torch';
-    const om = this._tWarn > now ? 25 : s.outMin;
+    if (this._tAlarm > now) return 'shelter';
+    if (this._testSleep > now) return 'sleep';
+    if (this._testOut > now) return 'torch';
+    if (this._tWarn > now) return 'warn';
+    if (s.alarm === 2) return 'shelter';
+    if (this.S.sleep && s.night && this._awake < now) return 'sleep';
+    if (s.grid === false) return 'torch';
+    const om = s.outMin;
     if (s.outSoon || (om != null && om > 0 && om <= (this._cfg.outage_warn_min || 30))) return 'warn';
-    if (this._testSleep > now || (this.S.sleep && s.night && this._awake < now)) return 'sleep';
     if (s.soc != null && s.soc < 20) return 'tired';
     return 'idle';
   }
@@ -1342,7 +1437,7 @@ class TehnikLiveCard extends HTMLElement {
     this._status();
   }
   _event(ms) { this._lock = Date.now() + ms; this._cur = 'event'; this._inBed(false); this._goingBed = false; this._walkScene = 0; return (this._ev = (this._ev || 0) + 1); }
-  _end() { this._tvScene = false; this._ev = (this._ev || 0) + 1; const b = this._bip; if (b) b.setProp(''); this._walkScene = 0; this._lock = 0; this._cur = null; }
+  _end() { this._tvScene = false; const scn = this.$('scene'); if (scn) scn.classList.remove('solder', 'biking'); this._ev = (this._ev || 0) + 1; const b = this._bip; if (b) b.setProp(''); this._walkScene = 0; this._lock = 0; this._cur = null; }
   _trigger(ev) {
     const b = this._bip; if (!b || this._cur === 'shelter' || this._sheltered) return; const now = Date.now();
     if (ev === 'shock') {
@@ -1377,6 +1472,8 @@ class TehnikLiveCard extends HTMLElement {
       if (sc.spot === 'plant') b.dir = 1;
       if (name === 'tv') { b.dir = -1; this._tvScene = true; }
       if (name === 'coffee') b.dir = 1;
+      if (name === 'solder') { b.dir = -1; this.$('scene').classList.add('solder'); }
+      if (name === 'bike') { b.dir = 1; this.$('scene').classList.add('biking'); }
       b.setState(sc.st); b.setProp(sc.prop || '');
       if (sc.face) b.flash(sc.face, sc.dur);
       let line = sc.say ? rnd(sc.say) : null;
@@ -1392,7 +1489,7 @@ class TehnikLiveCard extends HTMLElement {
       this._tmE(tk, () => { b.setState('idle'); this._end(); this._status(); }, sc.dur);
     };
     const spot = sc.spot === 'panel' ? 'inv' : sc.spot;
-    if (spot) this._go(1, this._spotX(spot), go, 60);
+    if (spot) this._go(['workbench', 'bike'].includes(spot) ? 0 : 1, this._spotX(spot), go, 60);
     else if (b.level !== 1) this._toGround(go);
     else go();
   }
@@ -1417,6 +1514,8 @@ class TehnikLiveCard extends HTMLElement {
     if (k === 'plant') { el.classList.remove('wig'); void el.offsetWidth; el.classList.add('wig'); }
     if (k === 'ball') { this._ball.v = (Math.random() < 0.5 ? -1 : 1) * (150 + Math.random() * 100); }
     if (k === 'clock') { b.flash('info:' + new Date().toTimeString().slice(0, 5), 2500); }
+    if (k === 'cat') { this._cat.flee = 2; }
+    if (k === 'car' && s.ev != null) { this._say(s.ev > 0.05 ? `Машина заряджається: ${s.ev.toFixed(1)} кВт ⚡` : 'Машина стоїть, не заряджається 🚗', 2800); this._status(); return; }
     if (k === 'inv') { this._say(`Інвертор: ${s.kw != null ? s.kw.toFixed(1) + ' кВт' : '—'}${s.pv != null ? ', сонце ' + s.pv.toFixed(1) + ' кВт' : ''}`, 3200); }
     else if (k === 'bat') { this._say(s.soc != null ? `Батарея ${Math.round(s.soc)}% ${s.bp != null ? (s.bp > 0.05 ? '— заряджається ⚡' : s.bp < -0.05 ? '— віддає енергію' : '') : ''}` : 'Батарея на місці 🔋', 3200); }
     else if (k === 'clock') this._say('Котра година? Ось 🕒', 2000);
@@ -1429,7 +1528,8 @@ class TehnikLiveCard extends HTMLElement {
     if (x === 'shock') { this._shockCd = 0; this._trigger('shock'); }
     if (x === 'dance') this._trigger('dance');
     if (x === 'out') { this._testOut = this._testOut > now ? 0 : now + T; this._testSleep = 0; this._end(); }
-    if (x === 'sleep') { this._testSleep = this._testSleep > now ? 0 : now + 25000; this._testOut = 0; this._awake = 0; this._end(); }
+    if (x === 'cat') { this._cat.flee = 3; }
+    if (x === 'sleep') { this._testSleep = this._testSleep > now ? 0 : now + 25000; this._testOut = 0; this._tWarn = 0; this._awake = 0; this._end(); if (this._testSleep) this._say('Йду спати 😴', 2000); }
     if (x === 'warn') { this._tWarn = this._tWarn > now ? 0 : now + T; this._end(); }
     if (x === 'alarm') { this._tAlarm = this._tAlarm > now ? 0 : now + T; this._end(); }
     if (x === 'wx') { this._tWxI = this._tWx > now ? (this._tWxI % 4) + 1 : 1; this._tWx = now + 45000; }
@@ -1462,11 +1562,11 @@ class TehnikLiveCard extends HTMLElement {
   }
   _stopFilm() { (this._film || []).forEach(clearTimeout); this._film = []; if (this._card) this._card.classList.remove('film'); }
   _scenes() {
-    const w = this._wx(), h = new Date().getHours(), l = ['water', 'fix', 'drink', 'window', 'read', 'squat', 'sweep', 'ball', 'stretch', 'sit'];
+    const w = this._wx(), h = new Date().getHours(), l = ['water', 'fix', 'drink', 'window', 'read', 'squat', 'sweep', 'ball', 'stretch', 'sit', 'solder', 'solder', 'bike', 'bike'];
     if (h >= 6 && h < 11) l.push('coffee', 'coffee', 'coffee');
     if (h >= 18 && h < 23) l.push('tv', 'tv', 'tv');
     if (w.rain) l.push('umb', 'umb', 'window'); if (w.cold) l.push('shiver'); if (w.kind === 'snow') l.push('window');
-    return this._home ? l : l.filter((n) => !SC[n].spot && n !== 'tv');
+    return this._home ? l : l.filter((n) => !SC[n].spot);
   }
   _tap() {
     const b = this._bip; if (!b) return;
@@ -1545,6 +1645,29 @@ class TehnikLiveCard extends HTMLElement {
     el.style.transform = `translateX(${v.x.toFixed(1)}px) scaleX(${v.dir})`;
   }
 
+  _catStep(dt) {
+    const el = this.$('cat'), c = this._cat, sc = this.$('scene'); if (!el || !sc) return;
+    el.style.display = this._home ? '' : 'none'; if (!this._home) return;
+    const W = sc.clientWidth, a = W * 0.11 + 10, z = W * 0.89 - 34;
+    const sleep = this._bed || (sc.classList.contains('night') && !this._film.length);
+    if (sleep) {
+      const ab = this.$('abed'); el.classList.add('sl'); el.classList.remove('mv');
+      el.style.transform = `translate(${(ab.offsetLeft + ab.offsetWidth * 0.68).toFixed(1)}px,104px)`; c.x = -1; return;
+    }
+    el.classList.remove('sl');
+    if (c.x < 0) c.x = W * 0.36;
+    const bl = this._ball, vac = this._vac;
+    let speed = 26;
+    const threat = (Math.abs(bl.v) > 40 && Math.abs(bl.x - c.x) < 60) ? bl.x : (vac.x >= 0 && this.S.pylko && Math.abs(vac.x - c.x) < 26 ? vac.x : null);
+    if (c.flee > 0 || threat != null) {
+      const from = threat != null ? threat : (this._bip ? this._bip.x + 24 : c.x - 1);
+      c.tgt = clamp(c.x + (c.x >= from ? 1 : -1) * 90, a, z); c.flee = Math.max(0, c.flee - dt); speed = 95;
+    } else { c.t -= dt; if (c.t <= 0) { c.t = 4 + Math.random() * 8; c.tgt = Math.random() < 0.35 ? null : a + Math.random() * (z - a); } }
+    let mv = false;
+    if (c.tgt != null) { const d = c.tgt - c.x; if (Math.abs(d) < 1) c.tgt = null; else { c.dir = Math.sign(d); c.x += c.dir * Math.min(Math.abs(d), speed * dt); mv = true; } }
+    el.classList.toggle('mv', mv);
+    el.style.transform = `translate(${c.x.toFixed(1)}px,216px) scaleX(${c.dir})`;
+  }
   _drawDark() {
     const cv = this.$('dark'), sc = this.$('scene'); if (!cv || !sc) return;
     const b = this._bip, want = this._home && b && b.state === 'torch' ? 1 : 0;
@@ -1623,7 +1746,8 @@ class TehnikLiveCard extends HTMLElement {
       const onGround = !this._home || b.level === 1;
       const wander = onGround && !b.climb && ((this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && this._cur !== 'shelter') || this._walkScene > 0);
       b.update(dt, wander, this._walkScene || wsp);
-      if (this._home) { this._drawDark(); this._ballStep(dt); this._vacStep(dt); }
+      if (this._home) { this._drawDark(); this._ballStep(dt); this._vacStep(dt); this._catStep(dt); }
+      if (this._cur === 'shelter' && this._sheltered && this.S.talk) { this._radT = (this._radT || 20) - dt; if (this._radT <= 0) { this._radT = 30 + Math.random() * 30; b.say(rnd(['📻 Слухаю новини…', 'Тут тепло і є вода. Чекаємо відбою 💙💛', 'Інтернет через Starlink є 🛰'])); } }
       this._chatter(dt);
       if (this._isNY()) { this._fireworks(dt); if (this._cur === 'idle' && this._lock < now && onGround) { const tk = this._event(5000); b.setState('dance'); this._say(L.ny, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 4500); } }
       ['_testOut', '_testSleep', '_tAlarm', '_tWarn', '_tWx', '_tXmas'].forEach((k) => { if (this[k] && this[k] < now) { this[k] = 0; this._status(); } });
