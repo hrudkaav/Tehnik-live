@@ -5,9 +5,10 @@
  * Ліцензія: CC BY-NC-SA 4.0
  */
 (() => {
-const VERSION = '0.3.0';
+const VERSION = '0.4.0';
 const TAG = 'tehnik-live-card';
 const LS = 'tehnik-live:settings';
+const LSC = 'tehnik-live:sources';
 const YT = 'https://www.youtube.com/@TEXHiKA2024';
 const MONO = 'https://send.monobank.ua/jar/9TWGTUBwUd';
 const DEF = { leg: 24, size: 100, tcol: 'cyan', talk: true, roam: false, sleep: true, scenes: true, xmas: 'auto', pylko: true };
@@ -579,8 +580,28 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events
 .film .status{display:none}.film .gear{opacity:.12}
 .status{display:flex;flex-wrap:wrap;gap:6px 14px;padding:10px 14px 12px;font-size:14px;color:var(--primary-text-color)}
 .status .mood{color:var(--secondary-text-color);flex-basis:100%;font-size:13px}
-.sheet{position:relative;z-index:20;color:var(--primary-text-color);padding:12px 14px 16px}
-.cfg .scene,.cfg .status{display:none}
+.sheet{position:relative;z-index:20;color:var(--primary-text-color);padding:6px 12px 10px;border-top:1px solid var(--divider-color,#ddd)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chip{font:inherit;font-size:13px;min-height:32px;padding:4px 10px;border-radius:16px;border:1px solid var(--divider-color,#ccc);background:transparent;color:var(--secondary-text-color);cursor:pointer}
+.chip.on{background:var(--primary-color,#03a9f4);border-color:transparent;color:#fff}
+.acc{border-top:1px solid var(--divider-color,#ddd)}
+.acc summary{list-style:none;cursor:pointer;padding:9px 2px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:"›";font-size:18px;color:var(--secondary-text-color);transition:transform .2s}
+.acc[open] summary::after{transform:rotate(90deg)}
+.ab{padding:0 2px 10px;display:flex;flex-direction:column;gap:6px}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:13px;border-radius:8px}
+.sr{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0}
+.sr span{color:var(--secondary-text-color)}.sr b{font-weight:500;text-align:right}
+.pick{position:absolute;left:13%;right:13%;top:138px;z-index:12;display:none;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;background:rgba(15,26,38,.93);color:#fff;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.pick.on{display:flex}
+.pick b{font-size:14px;font-weight:600}
+.pick .pl{display:flex;flex-wrap:wrap;gap:6px}
+.pick .pb{font:inherit;font-size:13px;min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid #5ff3ff;background:transparent;color:#5ff3ff;cursor:pointer}
+.pick .pb.on{background:#5ff3ff;color:#0f1a26}
+.pick small{color:#9fb3c8;font-size:11px}
+.toast{position:absolute;left:50%;bottom:16px;transform:translate(-50%,10px);z-index:13;padding:5px 12px;border-radius:14px;background:rgba(15,26,38,.9);color:#fff;font-size:12px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
 .sheet[hidden],.egg[hidden]{display:none}
 .sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:17px}
 .grp{border-top:1px solid var(--divider-color,#ddd);padding:10px 0}
@@ -594,7 +615,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events
 .hint{font-size:12px;color:var(--secondary-text-color);margin-top:6px}
 .lnk{display:inline-flex;align-items:center;min-height:40px;padding:6px 14px;border-radius:10px;text-decoration:none;font-size:14px;background:#1f2937;color:#fff}
 .lnk.mono{background:#ffb52e;color:#1a1300}
-.foot{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--secondary-text-color);padding-top:8px;border-top:1px solid var(--divider-color,#ddd)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--secondary-text-color);padding-top:4px}
 .egg{position:absolute;inset:0;z-index:30;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}
 .eggc{background:var(--card-background-color,#fff);color:var(--primary-text-color);border-radius:16px;padding:16px;max-width:300px;text-align:center;font-size:14px}
 .eggc b{display:block;font-size:16px;margin-bottom:6px}
@@ -630,7 +651,12 @@ class TehnikLiveCard extends HTMLElement {
     const ent = (domain) => ({ entity: domain ? { domain } : {} });
     return {
       schema: [
-        { name: 'g_energy', type: 'expandable', flatten: true, title: '⚡ Енергія', schema: [
+        { name: 'g_src', type: 'expandable', flatten: true, title: '🔌 Джерела ТЕХНіКА', schema: [
+          { name: 'auto_sources', selector: { boolean: {} } },
+          { name: 'deye_card', selector: { text: {} } },
+          { name: 'grafik_place', selector: { text: {} } },
+        ] },
+        { name: 'g_energy', type: 'expandable', flatten: true, title: '⚡ Енергія (вручну)', schema: [
           { name: 'power_entity', selector: ent('sensor') },
           { name: 'battery_entity', selector: ent('sensor') },
           { name: 'battery_power_entity', selector: ent('sensor') },
@@ -657,6 +683,7 @@ class TehnikLiveCard extends HTMLElement {
         ] },
       ],
       computeLabel: (s) => ({
+        auto_sources: 'Брати сутності з карток Deye · LCD і «Графік відключень»', deye_card: 'Картка Deye · LCD (назва)', grafik_place: 'Локація графіка (сенсор)',
         power_entity: 'Потужність навантаження', battery_entity: 'Заряд батареї (SOC, %)', battery_power_entity: 'Потужність батареї',
         battery_power_invert: 'Інвертувати знак потужності батареї', grid_entity: 'Наявність мережі', grid_invert: 'Інвертувати стан мережі',
         grid_power_entity: 'Потужність мережі', grid_power_invert: 'Інвертувати знак потужності мережі',
@@ -665,6 +692,8 @@ class TehnikLiveCard extends HTMLElement {
         alarm_entity: 'Повітряна тривога', alarm_warn_entity: 'Можлива загроза (жовтий рівень)', person_entities: 'Хто приходить додому'
       }[s.name] || s.title),
       computeHelper: (s) => ({
+        auto_sources: 'Ручні поля нижче мають перевагу над автоматичними',
+        deye_card: 'Порожньо — Біп запитає на будинку, якщо карток кілька',
         battery_power_entity: 'Додатне значення = заряд. Якщо навпаки — увімкни інвертування',
         grid_power_entity: 'Додатне значення = споживання з мережі. Якщо навпаки — увімкни інвертування',
         grid_entity: 'binary_sensor (увімкнено = мережа є) або сенсор напруги мережі, В',
@@ -689,7 +718,7 @@ class TehnikLiveCard extends HTMLElement {
     return c;
   }
 
-  setConfig(c) { this._cfg = { shock_kw: 5, cool_kw: 3, outage_warn_min: 30, ...c }; this._snap = null; }
+  setConfig(c) { this._cfg = { shock_kw: 5, cool_kw: 3, outage_warn_min: 30, auto_sources: true, ...c }; this._snap = null; if (this._built) { this._readHass(); this._syncSources(); } }
   set hass(h) { this._hass = h; if (this._built) this._readHass(); }
   getCardSize() { return 8; }
   getGridOptions() { return { columns: 12, min_columns: 6, rows: 'auto' }; }
@@ -720,6 +749,7 @@ class TehnikLiveCard extends HTMLElement {
 
   _build() {
     this._built = true; this.S = loadS(); this._vis = true;
+    try { this._localCh = JSON.parse(localStorage.getItem(LSC) || '{}'); } catch (e) { this._localCh = {}; }
     Object.assign(this, { _lock: 0, _cur: null, _awake: 0, _testOut: 0, _testSleep: 0, _tAlarm: 0, _tWarn: 0, _tWx: 0, _tWxI: 0, _tXmas: 0, _shockCd: 0,
       _da: 0, _tms: [], _film: [], _taps: [], _chat: 40, _sceneT: 15, _infoT: 25, _tick: 0, _pers: {}, _ball: { x: -1, v: 0, r: 0 }, _fwT: 0, _nyT: 0,
       _warnSay: 0, _vac: { x: -1, tgt: null, t: 6, dir: 1 }, _lampF: null, _lampT: 0, _tvOn: false, _fanT: 0, _ev: 0 });
@@ -772,58 +802,50 @@ class TehnikLiveCard extends HTMLElement {
   <canvas id="dark"></canvas>
   <div class="shl" id="shl">🛡 Біп в укритті</div>
   <div class="away" id="away"><div>Біп гуляє по дашборду 🚶</div><button class="btn" id="home">Покликати додому</button></div>
+  <div class="pick" id="pick"></div><div class="toast" id="toast"></div>
   <div class="flash"></div>
   <button class="gear" id="gear" aria-label="Налаштування"><ha-icon icon="mdi:cog"></ha-icon></button>
  </div>
  <div class="status" id="status"></div>
  <div class="sheet" id="sheet" hidden>
-  <div class="sh"><b>Налаштування Біпа</b><button class="btn" id="close" aria-label="Закрити">✕</button></div>
-  <div class="grp"><div class="gt">Зовнішність</div>
+  <div class="sh"><b>Налаштування Біпа</b><button class="btn sm" id="close" aria-label="Закрити">✕</button></div>
+  <div class="quick" id="quick"><button class="chip" data-q="talk">💬 Фрази</button><button class="chip" data-q="scenes">🎬 Сценки</button><button class="chip" data-q="sleep">😴 Сон уночі</button><button class="chip" data-q="pylko">🧹 Пилько</button><button class="chip" data-q="roam">🚶 По дашборду</button></div>
+  <details class="acc"><summary>🔌 Джерела даних</summary><div class="ab" id="srcs"></div></details>
+  <details class="acc"><summary>🎨 Зовнішність</summary><div class="ab">
    <label class="rng">Ноги<input type="range" id="leg" min="8" max="50"><output id="legv"></output></label>
    <label class="rng">Зріст<input type="range" id="size" min="80" max="130"><output id="sizev"></output></label>
-   <div class="row" id="presets">${PRESETS.map((p) => `<button class="btn" data-l="${p[1]}" data-z="${p[2]}">${p[0]}</button>`).join('')}</div>
-   <div class="row" style="margin-top:8px">Літера «Т»: <button class="btn" data-t="cyan">Бірюзова</button><button class="btn" data-t="amber">Жовто-гаряча</button></div>
-   <div class="hint">У будиночку зріст обмежений висотою кімнат.</div>
-  </div>
-  <div class="grp"><div class="gt">Поведінка</div>
-   <label class="sw">Говорить фрази<input type="checkbox" id="talk"></label>
-   <label class="sw">Сценки, коли все спокійно<input type="checkbox" id="scenes"></label>
-   <label class="sw">Спить уночі<input type="checkbox" id="sleepo"></label>
-   <label class="sw">Робот-пилосос Пилько<input type="checkbox" id="pylko"></label>
-   <label class="sw">Гуляє по всьому дашборду<input type="checkbox" id="roam"></label>
-   <div class="row" id="xmas" style="margin-top:6px">Новорічний настрій: <button class="btn" data-x="auto">Авто</button><button class="btn" data-x="on">Завжди</button><button class="btn" data-x="off">Вимк</button></div>
-   <div class="hint">«Авто» — з 15 грудня по 14 січня.</div>
-  </div>
-  <div class="grp"><div class="gt">Перевірка реакцій</div>
-   <div class="row" id="tests"><button class="btn" data-x="film">🎥 Режим зйомки</button><button class="btn" data-x="shock">⚡ Удар</button><button class="btn" data-x="out">🔦 Відключення</button><button class="btn" data-x="warn">⏰ Скоро відключення</button><button class="btn" data-x="alarm">🛡 Тривога</button><button class="btn" data-x="wx">🌦 Погода</button><button class="btn" data-x="dance">🔋 Танець</button><button class="btn" data-x="sleep">😴 Сон</button><button class="btn" data-x="guest">👋 Гість</button><button class="btn" data-x="xmas">🎄 Новий рік</button><button class="btn" data-x="scene">🎬 Сценка</button></div>
-   <div class="hint">«Режим зйомки» програє всі реакції підряд (~1,5 хв) і ховає рядок стану. Зупинити — шестернею. Сенсори не змінюються.</div>
-  </div>
-  <div class="grp"><div class="gt">ТЕХНіКА</div>
+   <div class="row" id="presets">${PRESETS.map((p) => `<button class="btn sm" data-l="${p[1]}" data-z="${p[2]}">${p[0]}</button>`).join('')}</div>
+   <div class="row">«Т»: <button class="btn sm" data-t="cyan">Бірюзова</button><button class="btn sm" data-t="amber">Жовто-гаряча</button></div>
+   <div class="row" id="xmas">🎄 <button class="btn sm" data-x="auto">Авто</button><button class="btn sm" data-x="on">Завжди</button><button class="btn sm" data-x="off">Вимк</button></div>
+   <div class="hint">Новорічний настрій «Авто» — з 15 грудня по 14 січня. У будиночку зріст обмежений висотою кімнат.</div>
+  </div></details>
+  <details class="acc"><summary>🧪 Перевірка реакцій</summary><div class="ab">
+   <div class="row" id="tests"><button class="btn sm" data-x="film">🎥 Режим зйомки</button><button class="btn sm" data-x="shock">⚡ Удар</button><button class="btn sm" data-x="out">🔦 Відключення</button><button class="btn sm" data-x="warn">⏰ Скоро відключення</button><button class="btn sm" data-x="alarm">🛡 Тривога</button><button class="btn sm" data-x="wx">🌦 Погода</button><button class="btn sm" data-x="dance">🔋 Танець</button><button class="btn sm" data-x="sleep">😴 Сон</button><button class="btn sm" data-x="guest">👋 Гість</button><button class="btn sm" data-x="xmas">🎄 Новий рік</button><button class="btn sm" data-x="scene">🎬 Сценка</button></div>
+   <div class="hint">Сенсори не змінюються. «Режим зйомки» — усі реакції підряд ~2 хв без рядка стану, зупинити шестернею.</div>
+  </div></details>
+  <details class="acc"><summary>💛 ТЕХНіКА</summary><div class="ab">
    <div class="row"><a class="lnk" href="${YT}" target="_blank" rel="noopener">▶ YouTube</a><a class="lnk mono" href="${MONO}" target="_blank" rel="noopener">💛 Підтримати</a></div>
-  </div>
-  <div class="foot"><span>Tehnik-live · Біп v${VERSION}</span><button class="btn" id="reset">Скинути</button></div>
-  <div class="hint">Налаштування зберігаються на цьому пристрої.</div>
+   <div class="foot"><span>Tehnik-live · Біп v${VERSION}</span><button class="btn sm" id="reset">Скинути налаштування</button></div>
+  </div></details>
  </div>
  <div class="egg" id="egg" hidden><div class="eggc"><b>Біп дякує, що ти тут! 💛</b>Цього робота створив канал ТЕХНіКА. Якщо Біп тебе потішив, підтримай автора.<div class="row"><a class="lnk" id="e1" target="_blank" rel="noopener">▶ YouTube</a><a class="lnk mono" id="e2" target="_blank" rel="noopener">💛 Банка</a></div><button class="btn" id="eggx">Закрити</button></div></div>
 </ha-card>`;
     const $ = (i) => this.$(i);
     const card = root.querySelector('ha-card'); this._card = card;
-    const openS = (o) => { $('sheet').hidden = !o; card.classList.toggle('cfg', o); };
-    $('gear').onclick = () => { if (this._film.length) { this._stopFilm(); return; } this._syncSheet(); openS(true); };
+    const openS = (o) => { $('sheet').hidden = !o; if (o) this._syncSources(); };
+    $('gear').onclick = () => { if (this._film.length) { this._stopFilm(); return; } this._syncSheet(); openS($('sheet').hidden); };
     $('close').onclick = () => openS(false);
     $('leg').oninput = (e) => this._set({ leg: +e.target.value });
     $('size').oninput = (e) => this._set({ size: +e.target.value });
     $('presets').onclick = (e) => { const b = e.target.closest('button'); if (b) this._set({ leg: +b.dataset.l, size: +b.dataset.z }); };
     root.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => this._set({ tcol: b.dataset.t })));
     $('xmas').onclick = (e) => { const b = e.target.closest('button'); if (b) this._set({ xmas: b.dataset.x }, true); };
-    $('talk').onchange = (e) => this._set({ talk: e.target.checked }, true);
-    $('scenes').onchange = (e) => this._set({ scenes: e.target.checked }, true);
-    $('sleepo').onchange = (e) => this._set({ sleep: e.target.checked }, true);
-    $('pylko').onchange = (e) => this._set({ pylko: e.target.checked }, true);
-    $('roam').onchange = (e) => { this._set({ roam: e.target.checked }, true); this._place(); };
+    $('quick').onclick = (e) => { const b = e.target.closest('[data-q]'); if (!b) return; const k = b.dataset.q; this._set({ [k]: !this.S[k] }, true); if (k === 'roam') this._place(); };
+    $('srcs').onclick = (e) => { const b = e.target.closest('[data-p]'); if (!b) return; if (b.dataset.p === 're') { this._discover(true); this._toast('Шукаю картки ТЕХНіКА…'); } else { this._pickOpen = b.dataset.p; this._syncSources(); } };
+    $('pick').onclick = (e) => { const b = e.target.closest('[data-v]'); if (!b) return; this._pickOpen = null; this._pick(b.dataset.k, b.dataset.v); };
     $('home').onclick = () => { this._set({ roam: false }, true); this._place(); };
     $('reset').onclick = () => { this.S = { ...DEF }; saveS(this.S); this._place(); this._syncSheet(); };
-    $('tests').onclick = (e) => { const b = e.target.closest('button'); if (b) { openS(false); this._test(b.dataset.x); } };
+    $('tests').onclick = (e) => { const b = e.target.closest('button'); if (b) this._test(b.dataset.x); };
     $('tsign').onclick = () => this._egg(5);
     $('eggx').onclick = () => { $('egg').hidden = true; };
     $('scene').addEventListener('click', (e) => {
@@ -844,7 +866,7 @@ class TehnikLiveCard extends HTMLElement {
   _syncSheet() {
     const $ = (i) => this.$(i), S = this.S;
     $('leg').value = S.leg; $('legv').textContent = S.leg; $('size').value = S.size; $('sizev').textContent = S.size + '%';
-    $('talk').checked = S.talk; $('scenes').checked = S.scenes; $('sleepo').checked = S.sleep; $('roam').checked = S.roam; $('pylko').checked = S.pylko;
+    this.shadowRoot.querySelectorAll('[data-q]').forEach((b) => b.classList.toggle('on', !!S[b.dataset.q]));
     this.shadowRoot.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', b.dataset.t === S.tcol));
     this.shadowRoot.querySelectorAll('#xmas [data-x]').forEach((b) => b.classList.toggle('on', b.dataset.x === S.xmas));
     this.$('scene').style.setProperty('--tl', T_COL[S.tcol] || T_COL.cyan);
@@ -950,6 +972,177 @@ class TehnikLiveCard extends HTMLElement {
   _clearTm() { (this._tms || []).forEach(clearTimeout); this._tms = []; }
   _say(t, ms) { if (this._bip && this.S.talk) this._bip.say(t, ms); }
 
+  /* ---------- джерела: картки ТЕХНіКА (Deye · LCD і Графік відключень) ---------- */
+  _walk(node, fn) {
+    if (Array.isArray(node)) { node.forEach((n) => this._walk(n, fn)); return; }
+    if (!node || typeof node !== 'object') return;
+    if (typeof node.type === 'string') fn(node);
+    Object.keys(node).forEach((k) => { const v = node[k]; if (v && typeof v === 'object') this._walk(v, fn); });
+  }
+  async _discover(force) {
+    const h = this._hass; if (!h || !h.connection || this._cfg.auto_sources === false) return;
+    if (this._discBusy || (!force && this._discT > Date.now())) return;
+    this._discBusy = true; this._discT = Date.now() + 10 * 60000;
+    const deye = [], gcards = [];
+    const panels = Object.values(h.panels || {}).filter((p) => p && p.component_name === 'lovelace');
+    for (const p of panels) {
+      let cfg; const url = p.url_path === 'lovelace' ? null : p.url_path;
+      try { cfg = await h.connection.sendMessagePromise({ type: 'lovelace/config', url_path: url }); } catch (e) { continue; }
+      const dash = p.title || (url ? url : 'Огляд');
+      this._walk(cfg, (c) => {
+        if (c.type === 'custom:deye-lcd-tehnika' || c.type === 'custom:deye-lcd-8k') deye.push({ cfg: c, dash });
+        if (c.type === 'custom:grafik-tehnik' || c.type === 'custom:svitla-ryska-card') gcards.push(c);
+      });
+    }
+    const seen = {};
+    deye.forEach((d) => { let l = String(d.cfg.card_name || '').trim() || `Deye · LCD — ${d.dash}`; seen[l] = (seen[l] || 0) + 1; if (seen[l] > 1) l += ` (${seen[l]})`; d.label = l; });
+    const places = [];
+    gcards.forEach((g) => this._gPlaces(g).forEach((pl) => { if (!places.some((x) => x.today === pl.today)) places.push(pl); }));
+    this._found = { deye, places, done: true };
+    this._discBusy = false;
+    this._readHass(); this._syncSources();
+  }
+  _gPlaces(g) {
+    const h = this._hass, reg = h.entities || {}, st = h.states || {};
+    const src = ['svitlo', 'yasno', 'dtek'].includes(g.source) ? g.source : 'alerts';
+    const list = [], add = (today, tomorrow, name) => { if (today && !list.some((p) => p.today === today)) list.push({ today, tomorrow: tomorrow || '', name: String(name || '').trim(), source: src }); };
+    add(g.today_entity, g.tomorrow_entity, g.location);
+    const manual = g.auto_locations === false || Array.isArray(g.locations);
+    if (manual) (Array.isArray(g.locations) ? g.locations : []).forEach((it) => it && add(it.today_entity, it.tomorrow_entity, it.name));
+    else {
+      const ids = Object.keys(st);
+      const auto = src === 'svitlo' ? ids.filter((i) => i.startsWith('sensor.') && Array.isArray(st[i].attributes.today_48half))
+        : src === 'yasno' ? ids.filter((i) => /^sensor\..*_electricity$/.test(i) && Array.isArray(st[i].attributes.options) && st[i].attributes.options.includes('outage'))
+        : src === 'dtek' ? ids.filter((i) => /^calendar\..*_outage_schedule$/.test(i) && !/_possible_outage_schedule$/.test(i))
+        : ids.filter((i) => i.startsWith('sensor.') && reg[i] && reg[i].platform === 'alerts_energy_outages' && ('planned_periods' in st[i].attributes || 'periods' in st[i].attributes) && !/tomorrow|zavtra|завтра/i.test(i + (st[i].attributes.friendly_name || '')));
+      auto.sort().forEach((id) => add(id, '', ''));
+    }
+    const names = g.names && typeof g.names === 'object' ? g.names : {};
+    list.forEach((p) => {
+      if (src === 'alerts' && !p.tomorrow) {
+        const dev = reg[p.today] && reg[p.today].device_id;
+        p.tomorrow = Object.keys(st).find((i) => i !== p.today && reg[i] && dev && reg[i].device_id === dev && /tomorrow|zavtra|завтра/i.test(i + (st[i].attributes.friendly_name || ''))) || '';
+      }
+      const dev = h.devices && reg[p.today] && h.devices[reg[p.today].device_id];
+      p.name = p.name || String(names[p.today] || '').trim() || (dev && (dev.name_by_user || dev.name)) || (st[p.today] && st[p.today].attributes.friendly_name) || p.today;
+    });
+    return list;
+  }
+  _choice(key) { return this._cfg[key] || (this._localCh || {})[key] || ''; }
+  _deyeSel() {
+    const f = this._found; if (!f || !f.deye.length) return null;
+    const want = this._choice('deye_card');
+    return f.deye.find((d) => d.label === want) || (f.deye.length === 1 || !want ? f.deye[0] : f.deye[0]);
+  }
+  _placeSel() {
+    const f = this._found; if (!f || !f.places.length) return null;
+    const want = this._choice('grafik_place');
+    return f.places.find((p) => p.today === want) || f.places[0];
+  }
+  _needPick() {
+    const f = this._found; if (!f || !f.done || this._cfg.auto_sources === false) return null;
+    if (f.deye.length > 1 && !f.deye.some((d) => d.label === this._choice('deye_card'))) return 'deye';
+    if (f.places.length > 1 && !this._cfg.outage_entity && !f.places.some((p) => p.today === this._choice('grafik_place'))) return 'place';
+    return null;
+  }
+  _deyeVals() {
+    const d = this._deyeSel(); if (!d) return null;
+    const c = d.cfg, n = [2, 3].includes(Number(c.inverter_count)) ? Number(c.inverter_count) : 1;
+    const F = (i, k) => (i === 0 ? k : `inverter_${i + 1}_${k}`);
+    const sum = (key, inv, pvStrings) => {
+      let tot = null;
+      for (let i = 0; i < n; i++) {
+        let v = this._kw(c[F(i, key)], true);
+        if (v == null && pvStrings) { for (let s = 1; s <= 6; s++) { const x = this._kw(c[F(i, `pv_${s}_power`)], true); if (x != null) v = (v || 0) + x; } }
+        if (v == null) continue;
+        if (inv && c[F(i, inv)] === true) v = -v;
+        tot = (tot || 0) + v;
+      }
+      return tot;
+    };
+    const socs = []; for (let i = 0; i < n; i++) { const s = this._st(c[F(i, 'battery_soc')]); const v = s ? parseFloat(s.state) : NaN; if (!isNaN(v)) socs.push(v); }
+    let grid = null; for (let i = 0; i < n; i++) { const s = this._st(c[F(i, 'grid_connected')]); if (!s || ['unavailable', 'unknown'].includes(s.state)) continue; grid = grid || s.state !== 'off'; }
+    let bp = sum('battery_power', 'invert_battery'); if (bp != null) bp = -bp * (c.battery_power_x2 === true ? 2 : 1);
+    const on = (k) => typeof c[k] === 'string' && c[k] && String((this._st(c[k]) || {}).state || '').toLowerCase() === 'on';
+    const anyAl = ['alarm_air', 'alarm_yellow', 'alarm_red'].some((k) => typeof c[k] === 'string' && c[k]);
+    const alarm = !anyAl ? null : on('alarm_red') ? 2 : on('alarm_yellow') ? 1 : on('alarm_air') ? (c.alarm_yellow || c.alarm_red ? 1 : 2) : 0;
+    const load = sum('load_power'), pv = sum('pv_power', null, true), gp = sum('grid_power', 'invert_grid');
+    return { label: d.label, kw: load == null ? null : Math.abs(load), pv: pv == null ? null : Math.abs(pv), bp, gp,
+      soc: socs.length ? socs.reduce((a, b) => a + b, 0) / socs.length : null, grid, alarm };
+  }
+  /* хвилин до наступного планового відключення за обраною локацією графіка */
+  _placeOut() {
+    const p = this._placeSel(); if (!p) return null;
+    const st = (this._hass && this._hass.states) || {};
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date()).map(({ type, value }) => [type, value]));
+    const date = `${parts.year}-${parts.month}-${parts.day}`, mins = (Number(parts.hour) % 24) * 60 + Number(parts.minute);
+    const fromSlots = (slots) => { const cur = Math.floor(mins / 30); const i = slots.indexOf('planned', cur); if (i < 0) return { min: null, now: false }; return i === cur ? { min: 0, now: true } : { min: i * 30 - mins, now: false }; };
+    const fromCal = (id) => { const s = st[id]; if (!s) return { min: null, now: false }; if (s.state === 'on') return { min: 0, now: true };
+      const t = Date.parse(String(s.attributes.start_time || '').replace(' ', 'T')); return isNaN(t) ? { min: null, now: false } : { min: (t - Date.now()) / 60000, now: false }; };
+    if (p.source === 'svitlo') {
+      const a = st[p.today] ? st[p.today].attributes : {}, K = { on: 'live', off: 'planned' };
+      const half = (v) => (Array.isArray(v) && v.length === 48 ? v.map((x) => K[String(x).toLowerCase()] || 'possible') : Array(48).fill('missing'));
+      return fromSlots([...half(a.today_48half), ...half(a.tomorrow_48half)]);
+    }
+    if (p.source === 'yasno') return fromCal(p.today.replace(/^sensor\./, 'calendar.').replace(/_electricity$/, '_planned_outages'));
+    if (p.source === 'dtek') return fromCal(p.today);
+    const tom = (() => { const d = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day + 1)); return d.toISOString().slice(0, 10); })();
+    const bound = (t) => (t === '24:00' ? 48 : /^([01]\d|2[0-3]):(00|30)$/.test(t || '') ? Number(t.slice(0, 2)) * 2 + (t.slice(3) === '30' ? 1 : 0) : NaN);
+    const day = (id, dd) => {
+      const s = Array(48).fill('missing'), e = st[id]; if (!e || e.attributes.date !== dd) return s;
+      s.fill('live'); const per = 'planned_periods' in e.attributes ? e.attributes.planned_periods : e.attributes.periods;
+      (Array.isArray(per) ? per : []).forEach((x) => { const a = bound(x && x.start), b = bound(x && x.end); if (Number.isInteger(a) && Number.isInteger(b) && a < b) s.fill('planned', a, b); });
+      return s;
+    };
+    let today = day(p.today, date); if (today[0] === 'missing' && p.tomorrow) today = day(p.tomorrow, date);
+    const tomorrow = p.tomorrow ? day(p.tomorrow, tom) : (st[p.today] && st[p.today].attributes.date === tom ? day(p.today, tom) : Array(48).fill('missing'));
+    return fromSlots([...today, ...tomorrow]);
+  }
+  async _pick(kind, value) {
+    const key = kind === 'deye' ? 'deye_card' : 'grafik_place';
+    this._localCh = { ...(this._localCh || {}), [key]: value };
+    try { localStorage.setItem(LSC, JSON.stringify(this._localCh)); } catch (e) {}
+    this._syncSources(); this._readHass();
+    let where = 'local';
+    const h = this._hass;
+    if (h && h.user && h.user.is_admin && h.connection) {
+      const seg = (location.pathname.split('/')[1] || 'lovelace'), url = seg === 'lovelace' ? null : seg;
+      try {
+        const cfg = await h.connection.sendMessagePromise({ type: 'lovelace/config', url_path: url });
+        let n = 0; this._walk(cfg, (c) => { if (c.type === 'custom:' + TAG) { c[key] = value; n++; } });
+        if (n) { await h.connection.sendMessagePromise({ type: 'lovelace/config/save', url_path: url, config: cfg }); where = 'all'; }
+      } catch (e) { where = 'local'; }
+    }
+    this._toast(where === 'all' ? 'Збережено для всіх пристроїв ✓' : 'Збережено на цьому пристрої ✓');
+  }
+  _toast(t) { const el = this.$('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(this._toastT); this._toastT = setTimeout(() => el.classList.remove('on'), 2600); }
+  _syncSources() {
+    const pk = this.$('pick'); if (!pk) return;
+    const need = this._pickOpen || this._needPick(), f = this._found || { deye: [], places: [] };
+    if (need) {
+      const isD = need === 'deye', items = isD ? f.deye.map((d) => [d.label, d.label]) : f.places.map((p) => [p.today, p.name]);
+      const cur = isD ? (this._deyeSel() || {}).label : (this._placeSel() || {}).today;
+      pk.innerHTML = `<b>${isD ? 'Оберіть картку Deye · LCD' : 'Оберіть локацію графіка відключень'}</b><div class="pl">${items.map(([v, l]) => `<button class="pb${v === cur && this._pickOpen ? ' on' : ''}" data-k="${isD ? 'deye' : 'place'}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div><small>${isD ? 'Біп братиме з неї енергію й тривогу' : 'Біп попереджатиме про відключення'}</small>`;
+      pk.classList.add('on');
+    } else pk.classList.remove('on');
+    const src = this.$('srcs'); if (!src) return;
+    const c = this._cfg, dv = this._deyeSel(), pl = this._placeSel();
+    const row = (k, v) => `<div class="sr"><span>${k}</span><b>${v}</b></div>`;
+    const auto = c.auto_sources !== false;
+    src.innerHTML = (!auto ? '<div class="hint">Автоматичні джерела вимкнено в редакторі картки.</div>' : '') +
+      row('Енергія', c.power_entity ? 'вручну' : auto && dv ? 'Deye · LCD «' + esc(dv.label) + '»' : (f.done ? 'не знайдено' : 'шукаю…')) +
+      row('Тривога', c.alarm_entity ? 'вручну' : auto && dv && ['alarm_air', 'alarm_yellow', 'alarm_red'].some((k) => dv.cfg[k]) ? 'з Deye · LCD' : '—') +
+      row('Відключення', c.outage_entity ? 'вручну' : auto && pl ? 'Графік · ' + esc(pl.name) : '—') +
+      row('Погода', c.weather_entity ? 'вручну' : this._autoWeather() ? 'авто: ' + esc(this._autoWeather()) : '—') +
+      `<div class="row">${f.deye.length > 1 ? '<button class="btn sm" data-p="deye">Змінити картку Deye</button>' : ''}${f.places.length > 1 ? '<button class="btn sm" data-p="place">Змінити локацію</button>' : ''}<button class="btn sm" data-p="re">Шукати знову</button></div>`;
+  }
+  _autoWeather() {
+    if (this._cfg.weather_entity || this._cfg.auto_sources === false || !this._hass) return '';
+    if (this._aw === undefined || this._awT < Date.now()) { const w = Object.keys(this._hass.states).filter((i) => i.startsWith('weather.')); this._aw = w.length === 1 ? w[0] : ''; this._awT = Date.now() + 60000; }
+    return this._aw;
+  }
+
   /* ---------- дані з HA ---------- */
   _st(e) { return e && this._hass && this._hass.states[e]; }
   _kw(e, signed) {
@@ -984,7 +1177,7 @@ class TehnikLiveCard extends HTMLElement {
     let state = null, temp = null, wind = null;
     if (this._tWx > Date.now() && T[this._tWxI]) [state, temp, wind] = T[this._tWxI];
     else {
-      const w = this._st(this._cfg.weather_entity);
+      const w = this._st(this._cfg.weather_entity || this._autoWeather());
       if (w) {
         state = w.state; temp = parseFloat(w.attributes.temperature); wind = parseFloat(w.attributes.wind_speed);
         const wu = String(w.attributes.wind_speed_unit || 'km/h').toLowerCase(); if (!isNaN(wind) && wu.includes('km')) wind /= 3.6;
@@ -1020,17 +1213,20 @@ class TehnikLiveCard extends HTMLElement {
   }
   _readHass() {
     const h = this._hass, c = this._cfg; if (!h || !c) return;
-    const kw = this._kw(c.power_entity), pv = this._kw(c.pv_entity);
-    let bp = this._kw(c.battery_power_entity, true); if (bp != null && c.battery_power_invert) bp = -bp;
-    let gp = this._kw(c.grid_power_entity, true); if (gp != null && c.grid_power_invert) gp = -gp;
-    const socS = this._st(c.battery_entity); let soc = socS ? parseFloat(socS.state) : null; if (isNaN(soc)) soc = null;
-    const grid = this._gridOn();
+    if (!this._found) { this._found = { deye: [], places: [], done: false }; }
+    this._discover();
+    const D = (c.auto_sources !== false && this._deyeVals()) || {};
+    const kw = c.power_entity ? this._kw(c.power_entity) : (D.kw ?? null), pv = c.pv_entity ? this._kw(c.pv_entity) : (D.pv ?? null);
+    let bp = c.battery_power_entity ? this._kw(c.battery_power_entity, true) : (D.bp ?? null); if (c.battery_power_entity && bp != null && c.battery_power_invert) bp = -bp;
+    let gp = c.grid_power_entity ? this._kw(c.grid_power_entity, true) : (D.gp ?? null); if (c.grid_power_entity && gp != null && c.grid_power_invert) gp = -gp;
+    let soc = null; if (c.battery_entity) { const socS = this._st(c.battery_entity); soc = socS ? parseFloat(socS.state) : null; if (isNaN(soc)) soc = null; } else soc = D.soc ?? null;
+    const grid = c.grid_entity ? this._gridOn() : (D.grid == null ? true : D.grid);
     const sun = h.states[c.sun_entity || 'sun.sun'];
     const hr = new Date().getHours();
     const night = sun ? sun.state === 'below_horizon' : (hr >= 22 || hr < 7);
-    const alarm = this._truthy(c.alarm_entity) ? 2 : this._truthy(c.alarm_warn_entity) ? 1 : 0;
-    const out = this._outage();
-    const p = this._snap; this._snap = { kw, pv, bp, gp, soc, grid, night, alarm, outMin: out.min, outSoon: out.soon };
+    const alarm = c.alarm_entity || c.alarm_warn_entity ? (this._truthy(c.alarm_entity) ? 2 : this._truthy(c.alarm_warn_entity) ? 1 : 0) : (D.alarm || 0);
+    const out = c.outage_entity ? this._outage() : (c.auto_sources !== false ? this._placeOut() || { min: null } : { min: null });
+    const p = this._snap; this._snap = { kw, pv, bp, gp, soc, grid, night, alarm, outMin: out.min, outSoon: !!out.soon, hasGrid: !!(c.grid_entity || D.grid != null) };
     if (p && this._bip) {
       if (kw != null && p.kw != null && kw >= c.shock_kw && p.kw < c.shock_kw) this._trigger('shock');
       if (soc != null && p.soc != null && soc >= 100 && p.soc < 100) this._trigger('dance');
@@ -1050,7 +1246,8 @@ class TehnikLiveCard extends HTMLElement {
     if (s.kw != null) parts.push(`⚡ ${s.kw.toFixed(1)} кВт`);
     if (s.pv != null) parts.push(`☀️ ${s.pv.toFixed(1)} кВт`);
     if (s.soc != null) parts.push(`🔋 ${Math.round(s.soc)}%`);
-    if (c.grid_entity) parts.push(s.grid === false ? '🔴 Мережі немає' : '🟢 Мережа є');
+    if (s.hasGrid) parts.push(s.grid === false ? '🔴 Мережі немає' : '🟢 Мережа є');
+    if (s.outMin != null && s.outMin > 0 && s.outMin < 360) { const m = Math.round(s.outMin); parts.push(`⏰ ${m >= 60 ? Math.floor(m / 60) + ' год ' + (m % 60 ? (m % 60) + ' хв' : '') : m + ' хв'}`.trim()); }
     if (wx.state) parts.push(`${{ rain: '🌧', storm: '⛈', snow: '❄️', fog: '🌫', cloudy: '☁️', clear: s.night ? '🌙' : '☀️' }[wx.kind]}${wx.temp != null ? ' ' + Math.round(wx.temp) + '°' : ''}`);
     if (s.alarm === 2 || this._tAlarm > now) parts.push('🚨 Тривога');
     const moods = { idle: 'гуляє вдома', torch: 'світить ліхтариком', sleep: 'спить на горищі', tired: 'втомився', event: 'зайнятий', scene: 'має справи',
