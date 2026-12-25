@@ -5,7 +5,7 @@
  * Ліцензія: CC BY-NC-SA 4.0
  */
 (() => {
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const TAG = 'tehnik-live-card';
 const LS = 'tehnik-live:settings';
 const LSC = 'tehnik-live:sources';
@@ -46,11 +46,11 @@ const SC = {
   window: { spot: 'window', st: 'idle', face: 'wow', dur: 4500 },
   read: { st: 'read', prop: 'book', dur: 8000, say: ['Читаю «Електрика для чайників» 📘', 'Глава 3: закон Ома. Захопливо!'] },
   squat: { st: 'squat', dur: 5000, say: ['Раз-два! Зарядка 💪', 'Тримаю форму і заряд'] },
-  sweep: { st: 'sweep', prop: 'broom', dur: 6500, walk: 32, say: ['Порядок у щитовій — порядок у домі 🧹'] },
+  sweep: { st: 'sweep', prop: 'broom', dur: 6500, walk: 26, say: ['Порядок у щитовій — порядок у домі 🧹'] },
   ball: { spot: 'ball', st: 'kick', dur: 1500, say: ['Гооол! ⚽'] },
   stretch: { st: 'stretch', dur: 3000, say: ['Потягусь…'] },
   sit: { st: 'sit', dur: 7000, say: ['Посиджу трохи', 'Відпочиваю між кіловатами'] },
-  umb: { st: 'umb', dur: 7000, walk: 40, say: ['Дощ надворі, а я з парасолькою. Про всяк випадок ☂'] },
+  umb: { st: 'umb', dur: 7000, walk: 36, say: ['Дощ надворі, а я з парасолькою. Про всяк випадок ☂'] },
   shiver: { st: 'shiver', dur: 3500, say: ['Бррр… холоднеча ❄'] },
   coffee: { spot: 'table', st: 'drink', prop: 'cup', dur: 6000, say: ['Ранкова кава… тобто олійка ☕', 'Без кави не прокинутись'] },
   tv: { spot: 'tv', st: 'tv', dur: 12000, say: ['Що там по телевізору? 📺', 'О, передача про інвертори!'] },
@@ -100,41 +100,46 @@ function faceSVG(n, Y, C = '#5ff3ff', lash = false) {
 function bipSVG(Lg, tc, uid, kind = 'bip') {
   const P = PAL[kind] || PAL.bip;
   const d = Lg - 24, Y = (n) => +(n - d).toFixed(1);
+  const limb = (c, col) => `<path class="${c}" d="" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
   return `<svg viewBox="0 ${-d} 100 ${140 + d}">
 <defs><filter id="g${uid}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<ellipse class="shd" cx="50" cy="133" rx="24" ry="4" fill="#000" opacity=".3"/>
+<ellipse class="shd" cx="50" cy="129" rx="24" ry="3.4" fill="#000" opacity=".3"/>
 <g class="all">
- <g class="arm arm-b" style="transform-origin:31.5px ${Y(62)}px"><rect x="28" y="${Y(60)}" width="7" height="24" rx="3.5" fill="${P.limb}"/><path d="M27 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="${P.claw}"/></g>
- <g class="leg leg-b" style="transform-origin:44.5px ${Y(97)}px"><rect x="41" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="${P.limb}"/><rect x="36" y="119" width="15" height="9" rx="4.5" fill="${P.foot}"/></g>
- <g class="leg leg-f" style="transform-origin:55.5px ${Y(97)}px"><rect x="52" y="${120 - Lg}" width="7" height="${Lg + 1}" rx="3" fill="${P.limb2}"/><rect x="49" y="119" width="15" height="9" rx="4.5" fill="${P.foot2}"/></g>
+ <g class="arm arm-b">${limb('ab', P.limb)}<g class="hb"><path d="M27 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="${P.claw}"/></g></g>
+ <g class="leg leg-b">${limb('lb', P.limb)}<g class="ftb"><rect x="0" y="119" width="15" height="9" rx="4.5" fill="${P.foot}"/></g></g>
+ <g class="leg leg-f">${limb('lf', P.limb2)}<g class="ftf"><rect x="0" y="119" width="15" height="9" rx="4.5" fill="${P.foot2}"/></g></g>
  <g class="upper">
   <g class="torso">
-   <rect x="45" y="${Y(48)}" width="10" height="9" fill="${P.limb}"/>
+   <rect class="neck" x="45" y="${Y(48)}" width="10" height="9" fill="${P.limb}"/>
    <rect x="29" y="${Y(55)}" width="42" height="43" rx="10" fill="${P.body}"/>
    <rect x="29" y="${Y(55)}" width="42" height="8" rx="4" fill="${P.top}"/>
    <rect x="31" y="${Y(57)}" width="5" height="36" rx="2.5" fill="#fff" opacity=".18"/>
-   <rect x="36" y="${Y(64)}" width="28" height="21" rx="4" fill="${P.panel}"/>
-   <path class="logoT" filter="url(#g${uid})" d="M45.5 ${Y(69.5)}h9v2.2h-3.4v8.3h-2.2v-8.3h-3.4z" fill="${tc}"/>
-   <circle class="led1" cx="41" cy="${Y(91)}" r="2" fill="#ff5a5a"/><circle class="led2" cx="47" cy="${Y(91)}" r="2" fill="#ffc928"/><circle class="led3" cx="53" cy="${Y(91)}" r="2" fill="#49d16b"/>
-   ${P.skirt ? `<path d="M30 ${Y(85)}h40l8 16H22z" fill="${P.skirt}"/><path d="M30 ${Y(85)}h40" stroke="${P.skirt2}" stroke-width="2"/>` : ''}
+   <g class="front chest">
+    <rect x="36" y="${Y(64)}" width="28" height="21" rx="4" fill="${P.panel}"/>
+    <path class="logoT" filter="url(#g${uid})" d="M45.5 ${Y(69.5)}h9v2.2h-3.4v8.3h-2.2v-8.3h-3.4z" fill="${tc}"/>
+    <circle class="led1" cx="41" cy="${Y(91)}" r="2" fill="#ff5a5a"/><circle class="led2" cx="47" cy="${Y(91)}" r="2" fill="#ffc928"/><circle class="led3" cx="53" cy="${Y(91)}" r="2" fill="#49d16b"/>
+   </g>
+   <g class="rear"><rect x="37" y="${Y(65)}" width="26" height="22" rx="4" fill="${P.limb2}"/><path d="M42 ${Y(71)}h16M42 ${Y(76)}h16M42 ${Y(81)}h16" stroke="${P.limb}" stroke-width="2" stroke-linecap="round"/><g fill="${P.foot2}"><circle cx="33.5" cy="${Y(67)}" r="1.4"/><circle cx="66.5" cy="${Y(67)}" r="1.4"/><circle cx="33.5" cy="${Y(89)}" r="1.4"/><circle cx="66.5" cy="${Y(89)}" r="1.4"/></g></g>
+   ${P.skirt ? `<path class="skirt" d="M30 ${Y(85)}h40l8 16H22z" fill="${P.skirt}"/><path d="M30 ${Y(85)}h40" stroke="${P.skirt2}" stroke-width="2"/>` : ''}
   </g>
-  <g class="head" style="transform-origin:50px ${Y(50)}px">
-   <g class="antg"><line x1="50" y1="${Y(18)}" x2="50" y2="${Y(9)}" stroke="${P.limb}" stroke-width="2.5"/>${P.bow ? `<path d="M50 ${Y(8)}l-11-6v12zM50 ${Y(8)}l11-6v12z" fill="${P.bow}"/><circle class="ant" cx="50" cy="${Y(8)}" r="3.2" fill="${P.bow2}"/>` : `<circle class="ant" cx="50" cy="${Y(7)}" r="4" fill="#ff5a5a"/>`}</g>
-   <rect x="23" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/><rect x="71" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/>
+  <g class="head">
+   <g class="antg"><line x1="50" y1="${Y(18)}" x2="50" y2="${Y(9)}" stroke="${P.limb}" stroke-width="2.5"/>${P.bow ? `<path class="bow" d="M50 ${Y(8)}l-11-6v12zM50 ${Y(8)}l11-6v12z" fill="${P.bow}"/><circle class="ant" cx="50" cy="${Y(8)}" r="3.2" fill="${P.bow2}"/>` : `<circle class="ant" cx="50" cy="${Y(7)}" r="4" fill="#ff5a5a"/>`}</g>
+   <rect class="ear1" x="23" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/><rect class="ear2" x="71" y="${Y(27)}" width="6" height="13" rx="3" fill="${P.limb2}"/>
    <rect x="28" y="${Y(17)}" width="44" height="33" rx="11" fill="${P.top}"/>
    <rect x="31" y="${Y(18.5)}" width="22" height="3" rx="1.5" fill="#fff" opacity=".45"/>
-   <rect x="33" y="${Y(22)}" width="34" height="23" rx="7" fill="${P.screen}"/>
+   <g class="front scr"><rect x="33" y="${Y(22)}" width="34" height="23" rx="7" fill="${P.screen}"/>
    <g class="face"></g>
-   <rect x="35" y="${Y(23.5)}" width="9" height="2" rx="1" fill="#fff" opacity=".12"/>
+   <rect x="35" y="${Y(23.5)}" width="9" height="2" rx="1" fill="#fff" opacity=".12"/></g>
+   <g class="rear"><rect x="36" y="${Y(25)}" width="28" height="18" rx="6" fill="${P.body}"/><path d="M42 ${Y(30)}h16M42 ${Y(34)}h16M42 ${Y(38)}h16" stroke="${P.limb}" stroke-width="1.8" stroke-linecap="round"/></g>
    <g class="cap"><path d="M30 ${Y(20)}q18-22 40 0z" fill="#5b7bd5"/><path d="M62 ${Y(8)}q14 3 14 18" stroke="#5b7bd5" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="76" cy="${Y(28)}" r="4" fill="#fff"/></g>
    <g class="xhat"><path d="M31 ${Y(16)}Q38 ${Y(-6)} 62 ${Y(-2)}Q76 ${Y(2)} 78 ${Y(14)}L69 ${Y(16)}Z" fill="#d62828"/><rect x="28" y="${Y(14)}" width="44" height="6" rx="3" fill="#fff"/><circle cx="78" cy="${Y(15)}" r="4" fill="#fff"/></g>
    <g class="sweat"><path d="M74 ${Y(20)}q2 4 0 5q-2-1 0-5z" fill="#7cc4ff"/></g>
   </g>
-  <g class="scarf"><rect x="38" y="${Y(47)}" width="24" height="7" rx="3.5" fill="#e2483d"/><path d="M42 ${Y(47)}v7M48 ${Y(47)}v7M54 ${Y(47)}v7" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect x="53" y="${Y(51)}" width="6" height="15" rx="2" fill="#c73a30"/></g>
+  <g class="scarf"><rect x="38" y="${Y(47)}" width="24" height="7" rx="3.5" fill="#e2483d"/><path d="M42 ${Y(47)}v7M48 ${Y(47)}v7M54 ${Y(47)}v7" stroke="#fff" stroke-width="1.2" opacity=".7"/><rect class="tail" x="53" y="${Y(51)}" width="6" height="15" rx="2" fill="#c73a30"/></g>
   <g class="umb"><path d="M29 ${Y(37)}V${Y(-4)}" stroke="#3a3f4a" stroke-width="1.6"/><path d="M-1 ${Y(-3)}Q29 ${Y(-26)} 59 ${Y(-3)}Q51.5 ${Y(-8)} 44 ${Y(-3)}Q36.5 ${Y(-8)} 29 ${Y(-3)}Q21.5 ${Y(-8)} 14 ${Y(-3)}Q6.5 ${Y(-8)} -1 ${Y(-3)}z" fill="#e2483d"/></g>
  </g>
- <g class="arm arm-f" style="transform-origin:68.5px ${Y(62)}px">
-  <rect x="65" y="${Y(60)}" width="7" height="24" rx="3.5" fill="${P.limb2}"/>
+ <g class="arm arm-f">${limb('af', P.limb2)}
+  <g class="hf">
   <g class="torch"><rect x="65.5" y="${Y(86)}" width="6" height="11" rx="1.5" fill="#3a3f4a"/><rect x="64" y="${Y(95)}" width="9" height="5" rx="1.5" fill="#9aa3b2"/><rect x="65" y="${Y(99.5)}" width="7" height="1.6" fill="#fff6b0"/></g>
   <g class="p-can"><rect x="63" y="${Y(91)}" width="12" height="10" rx="2" fill="#49a35b"/><path d="M64 ${Y(99)}L57 ${Y(106)}" stroke="#49a35b" stroke-width="2.4" stroke-linecap="round"/><path d="M75 ${Y(92)}q4 4 0 8" stroke="#3b8a4b" stroke-width="1.8" fill="none"/><g class="drops" fill="#7cc4ff"><circle cx="56" cy="${Y(108)}" r="1.2"/><circle cx="55" cy="${Y(111)}" r="1"/></g></g>
   <g class="p-drv"><rect x="66.5" y="${Y(89)}" width="4" height="7" rx="1.5" fill="#ffc928"/><rect x="67.8" y="${Y(96)}" width="1.4" height="8" fill="#9aa3b2"/></g>
@@ -145,6 +150,7 @@ function bipSVG(Lg, tc, uid, kind = 'bip') {
   <g class="p-brush"><rect x="67.6" y="${Y(88)}" width="1.8" height="12" fill="#8a5a3c"/><path d="M67 ${Y(100)}h3l-.5 4h-2z" fill="#ff6b9d"/></g>
   <g class="p-sign"><rect x="67.8" y="${Y(88)}" width="1.5" height="16" fill="#a0703f"/><g transform="rotate(180 68.5 ${Y(110)})"><rect x="55" y="${Y(103)}" width="27" height="14" rx="2" fill="#ffc928" stroke="#7a5600"/><text x="68.5" y="${Y(112.5)}" text-anchor="middle" font-size="8" font-weight="700" font-family="sans-serif" fill="#1a1300">!!!</text></g></g>
   <path d="M64 ${Y(84)}h9v4l-2 4h-5l-2-4z" fill="${P.claw}"/>
+  </g>
  </g>
  <g class="sparks" fill="#ffe14d"><path d="M16 ${Y(46)}l6-9-2 7 6-1-7 10 2-7z"/><path d="M80 ${Y(36)}l6-9-2 7 6-1-7 10 2-7z"/><path d="M82 90l5-7-2 6 5-1-6 8 2-6z"/><path d="M14 90l5-7-2 6 5-1-6 8 2-6z"/></g>
  <g class="smoke" fill="#8b93a1"><circle cx="40" cy="${Y(14)}" r="4"/><circle cx="50" cy="${Y(8)}" r="5"/><circle cx="60" cy="${Y(14)}" r="3.5"/></g>
@@ -153,20 +159,23 @@ function bipSVG(Lg, tc, uid, kind = 'bip') {
 </g></svg>`;
 }
 
-/* ---------- анімації Біпа ---------- */
+/* ---------- стилі Біпа (рух рахує клас Buddy, тут лише дрібні ефекти) ---------- */
 const BUDDY_CSS = `
 .buddy{position:absolute;left:0;bottom:0;cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent}
 .flip{width:100%;height:100%;transform-origin:50% 100%}
 .buddy svg{width:100%;height:100%;overflow:visible;display:block}
-.buddy svg *{transform-box:view-box}
-.bubble{position:absolute;z-index:6;background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.3;max-width:210px;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
-.bubble.show{opacity:1;transform:none}
-.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign,.p-iron,.p-brush{display:none}
+.bubble{position:absolute;left:0;bottom:0;z-index:6;background:#fff;color:#111;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.3;max-width:210px;opacity:0;transition:opacity .2s;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.35);font-family:var(--paper-font-body1_-_font-family,system-ui,sans-serif)}
+.bubble.show{opacity:1}
+.puff{position:absolute;left:0;bottom:0;width:7px;height:7px;border-radius:50%;background:#cfc3ae;opacity:0;z-index:3;pointer-events:none;animation:puff .42s ease-out forwards}
+@keyframes puff{0%{opacity:.75;transform:translate(var(--px),var(--py)) scale(.5)}100%{opacity:0;transform:translate(calc(var(--px) + var(--pd)),calc(var(--py) - 5px)) scale(1.3)}}
+.rear,.torch,.cap,.xhat,.sweat,.scarf,.umb,.sparks,.smoke,.zzz,.notes,.p-can,.p-drv,.p-cup,.p-book,.p-broom,.p-sign,.p-iron,.p-brush{display:none}
+.back .front,.back .hf>[class^="p-"],.back .torch{display:none!important}.back .rear{display:inline}
 .prop-iron .p-iron,.prop-brush .p-brush,.prop-can .p-can,.prop-drv .p-drv,.prop-cup .p-cup,.prop-book .p-book,.prop-broom .p-broom,.prop-sign .p-sign{display:inline}
 .wear-scarf .scarf,.wear-xhat .xhat{display:inline}
 .wear-sweat .sweat{display:inline;animation:fall2 1.4s infinite}
-.face .ey{transform-box:fill-box;transform-origin:center;animation:blink 4.2s infinite}
-@keyframes blink{0%,93%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.back .sweat{display:none!important}
+.face .ey{transform-box:fill-box;transform-origin:center;transition:transform .05s linear}
+.face.blk .ey{transform:scaleY(.08)}
 .face .dots circle{animation:dotp 1.2s infinite}.face .dots circle:nth-child(2){animation-delay:.2s}.face .dots circle:nth-child(3){animation-delay:.4s}
 @keyframes dotp{0%,60%,100%{opacity:.2}30%{opacity:1}}
 .face .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s linear infinite}
@@ -176,6 +185,7 @@ const BUDDY_CSS = `
 .face .tear{animation:fall2 1.4s infinite}
 @keyframes fall2{from{transform:translateY(0);opacity:1}to{transform:translateY(6px);opacity:0}}
 .face .chat{animation:shake .12s infinite}
+@keyframes shake{0%{transform:translate(-1px,0)}50%{transform:translate(1px,-.5px)}100%{transform:translate(-.5px,.5px)}}
 .face .prog{transform-box:fill-box;transform-origin:left center;animation:prog 2.6s linear forwards}
 @keyframes prog{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .ant{animation:antblink 1.6s infinite}
@@ -183,220 +193,583 @@ const BUDDY_CSS = `
 .led1{animation:antblink 2.1s infinite}.led2{animation:antblink 1.3s infinite .4s}.led3{animation:antblink 1.7s infinite .9s}
 .logoT{animation:pulseT 2.6s ease-in-out infinite}
 @keyframes pulseT{0%,100%{opacity:.65}50%{opacity:1}}
-.st-idle .upper{animation:breathe 2.4s ease-in-out infinite}
-@keyframes breathe{50%{transform:translateY(1.2px)}}
-.moving .leg-f,.moving .arm-b{animation:swing var(--wd,.5s) ease-in-out infinite alternate}
-.moving .leg-b,.moving .arm-f{animation:swing var(--wd,.5s) ease-in-out infinite alternate-reverse}
-.moving .upper{animation:bob calc(var(--wd,.5s) / 2) ease-in-out infinite alternate}
-@keyframes swing{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+@keyframes flick{50%{opacity:.25}}
+@keyframes rise{from{transform:translateY(0);opacity:.8}to{transform:translateY(-16px);opacity:0}}
 @keyframes bob{to{transform:translateY(-2px)}}
-.st-tired.moving .upper{animation:none;transform:translateY(2px)}
-.st-tired .head{transform:rotate(9deg) translateY(2px)}
 .st-tired .logoT{animation-duration:5s;opacity:.5}
-.st-shock .all{animation:shake .07s infinite}
 .st-shock svg{filter:drop-shadow(0 0 8px #ffe066)}
 .st-shock .sparks{display:inline;animation:flick .1s infinite}
-.st-shock .arm-f{transform:rotate(-155deg)}
-.st-shock .arm-b{transform:rotate(155deg)}
 .st-shock .logoT{animation:flick .1s infinite}
 .st-shock .ant{animation:antblink .12s infinite}
-@keyframes shake{0%{transform:translate(-2px,0)}50%{transform:translate(2px,-1px)}100%{transform:translate(-1px,1px)}}
-@keyframes flick{50%{opacity:.25}}
 .st-dizzy .smoke{display:inline}
-.st-dizzy .all{animation:wobble 1s ease-in-out infinite;transform-origin:50px 130px}
 .st-dizzy .smoke circle{animation:rise 1.4s infinite}
 .st-dizzy .smoke circle:nth-child(2){animation-delay:.45s}.st-dizzy .smoke circle:nth-child(3){animation-delay:.9s}
-@keyframes wobble{25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
-@keyframes rise{from{transform:translateY(0);opacity:.8}to{transform:translateY(-16px);opacity:0}}
-.st-dance .upper{animation:hop .38s ease-in-out infinite alternate}
-.st-dance .arm-f{animation:wave-f .38s infinite alternate}
-.st-dance .arm-b{animation:wave-b .38s infinite alternate}
-.st-dance .leg-f{animation:swing .38s infinite alternate}
-.st-dance .head{animation:tilt .76s infinite alternate}
 .st-dance .notes{display:inline}
 .st-dance .notes text{animation:rise 1.2s infinite}
 .st-dance .notes text:nth-child(2){animation-delay:.6s}
 .st-dance .logoT{animation-duration:.38s}
-@keyframes hop{to{transform:translateY(-6px)}}
-@keyframes wave-f{from{transform:rotate(-135deg)}to{transform:rotate(-165deg)}}
-@keyframes wave-b{from{transform:rotate(135deg)}to{transform:rotate(165deg)}}
-@keyframes tilt{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-.st-lie .all{transform-origin:50px 128px;transform:translate(var(--lx,62px),-24px) rotate(-90deg)}
-.st-lie .shd,.st-lie .zzz{display:none}
-.st-lie .cap{display:inline}.st-lie .xhat{display:none}
-.st-lie .ant,.st-lie .led1,.st-lie .led2,.st-lie .led3{animation:none;opacity:.25}
-.st-lie .logoT{animation-duration:5s}
-.st-lie .upper{animation:breathe 3.4s ease-in-out infinite}
-.st-paint .arm-f{animation:paintA .5s ease-in-out infinite alternate}
-@keyframes paintA{from{transform:rotate(-112deg)}to{transform:rotate(-82deg)}}
-.st-paint .head{transform:rotate(-5deg)}
-.st-sleep .all,.st-read .all,.st-sit .all,.st-shelter .all,.st-tv .all{transform:translateY(var(--sit,22px))}
-.st-sleep .leg-f,.st-sleep .leg-b,.st-read .leg-f,.st-read .leg-b,.st-sit .leg-f,.st-sit .leg-b,.st-shelter .leg-f,.st-shelter .leg-b,.st-tv .leg-f,.st-tv .leg-b{transform:rotate(-84deg)}
-.st-shelter .arm-f,.st-shelter .arm-b{transform:rotate(-20deg)}
-.st-tv .upper{animation:breathe 3s ease-in-out infinite}
-.st-solder .arm-f{animation:solderA .3s ease-in-out infinite alternate}
-@keyframes solderA{from{transform:rotate(-58deg)}to{transform:rotate(-46deg)}}
-.st-solder .head{transform:rotate(7deg)}
-.st-solder .tip{animation:flick .15s infinite}
-.st-bike .all{transform:translateY(calc(var(--sit,22px) * .45))}
-.st-bike .leg-f{animation:swing .3s linear infinite alternate}
-.st-bike .leg-b{animation:swing .3s linear infinite alternate-reverse}
-.st-bike .arm-f,.st-bike .arm-b{transform:rotate(-70deg)}
-.st-bike .upper{animation:bob .15s ease-in-out infinite alternate}
-.st-climb .arm-f{animation:climbA .45s ease-in-out infinite alternate}
-.st-climb .arm-b{animation:climbB .45s ease-in-out infinite alternate}
-.st-climb .leg-f{animation:swing .45s ease-in-out infinite alternate}
-.st-climb .leg-b{animation:swing .45s ease-in-out infinite alternate-reverse}
-@keyframes climbA{from{transform:rotate(-172deg)}to{transform:rotate(-138deg)}}
-@keyframes climbB{from{transform:rotate(138deg)}to{transform:rotate(172deg)}}
-.st-sleep .head{transform:rotate(12deg)}
-.st-sleep .zzz,.st-sleep .cap{display:inline}
-.st-sleep .xhat{display:none}
-.st-sleep .ant,.st-sleep .led1,.st-sleep .led2,.st-sleep .led3{animation:none;opacity:.25}
-.st-sleep .logoT{animation-duration:5s}
+.st-lie .cap,.st-sleep .cap{display:inline}.st-lie .xhat,.st-sleep .xhat{display:none}
+.st-lie .ant,.st-lie .led1,.st-lie .led2,.st-lie .led3,.st-sleep .ant,.st-sleep .led1,.st-sleep .led2,.st-sleep .led3{animation:none;opacity:.25}
+.st-lie .logoT,.st-sleep .logoT{animation-duration:5s}
+.st-sleep .zzz{display:inline}
 .st-sleep .zzz text{animation:rise 2s infinite}
 .st-sleep .zzz text:nth-child(2){animation-delay:.7s}.st-sleep .zzz text:nth-child(3){animation-delay:1.4s}
-.st-sit .upper{animation:breathe 3s ease-in-out infinite}
 .st-torch .torch{display:inline}
-.st-torch .arm-f,.st-torch.moving .arm-f{animation:none;transform:rotate(-105deg)}
-.st-torch.moving .upper{transform:translateY(2px)}
-.st-water .arm-f{animation:pour 1.2s ease-in-out infinite alternate}
-@keyframes pour{from{transform:rotate(-60deg)}to{transform:rotate(-80deg)}}
 .st-water .drops circle{animation:drop .6s linear infinite}
 .st-water .drops circle:nth-child(2){animation-delay:.3s}
 @keyframes drop{from{transform:translate(0,0);opacity:1}to{transform:translate(-7px,3px);opacity:0}}
-.st-fix .arm-f{animation:fixA .22s ease-in-out infinite alternate}
-@keyframes fixA{from{transform:rotate(-150deg)}to{transform:rotate(-138deg)}}
-.st-fix .head{transform:rotate(-6deg)}
-.st-drink .arm-f{animation:sip 2.2s ease-in-out infinite}
-@keyframes sip{0%,100%{transform:rotate(-105deg)}50%{transform:rotate(-128deg)}}
+.st-solder .tip{animation:flick .15s infinite}
 .st-drink .steam{animation:flick 1s infinite}
-.st-read .arm-f,.st-read .arm-b{transform:rotate(-60deg)}
-.st-read .head{animation:readH 3s ease-in-out infinite}
-@keyframes readH{50%{transform:rotate(7deg)}}
-.st-squat .upper{animation:squat .9s ease-in-out infinite}
-.st-squat .arm-f,.st-squat .arm-b{transform:rotate(-90deg)}
-@keyframes squat{50%{transform:translateY(8px)}}
-.st-sweep .arm-f,.st-sweep.moving .arm-f{animation:sweepA .5s ease-in-out infinite alternate}
-@keyframes sweepA{from{transform:rotate(-8deg)}to{transform:rotate(-32deg)}}
-.st-wave .arm-f{animation:waveA .28s ease-in-out infinite alternate}
-@keyframes waveA{from{transform:rotate(-160deg)}to{transform:rotate(-125deg)}}
-.st-wave .head{transform:rotate(-5deg)}
-.st-stretch .arm-f{transform:rotate(-172deg)}.st-stretch .arm-b{transform:rotate(172deg)}
-.st-stretch .upper{animation:str 1.5s ease-in-out infinite}
-@keyframes str{50%{transform:translateY(-3px)}}
-.st-kick .leg-f{animation:kickL .45s ease-out}
-@keyframes kickL{40%{transform:rotate(-65deg)}100%{transform:rotate(0)}}
-.st-flip .all{transform-origin:50px 80px;animation:flipA .9s ease-in-out}
-@keyframes flipA{0%{transform:none}15%{transform:translateY(4px) scale(1.06,.92)}55%{transform:translateY(-34px) rotate(200deg)}85%{transform:translateY(-4px) rotate(360deg)}93%{transform:translateY(2px) rotate(360deg) scale(1.05,.94)}100%{transform:rotate(360deg)}}
-.st-warn .arm-f,.st-warn.moving .arm-f{animation:none;transform:rotate(-165deg)}
 .st-umb .umb{display:inline}
-.st-umb .arm-b,.st-umb.moving .arm-b{animation:none;transform:rotate(175deg)}
-.st-shiver .all{animation:shake .09s infinite}
-.st-shiver .arm-f{transform:rotate(-30deg)}.st-shiver .arm-b{transform:rotate(30deg)}
-.jump .all{transform-origin:50px 130px;animation:jumpA .55s ease-out}
-@keyframes jumpA{0%{transform:none}20%{transform:scale(1.1,.88)}50%{transform:translateY(-16px) scale(.94,1.07)}80%{transform:translateY(0) scale(1.08,.92)}100%{transform:none}}
 @media (prefers-reduced-motion:reduce){.buddy *{animation-duration:0s!important;animation-iteration-count:1!important}}
 `;
 
-/* ---------- логіка руху ---------- */
+/* ---------- механіка руху ----------
+   Стопи й долоні живуть у координатах сцени: поставлена стопа має сталу точку на підлозі,
+   долоня — сталу точку на щаблі, а коліно й лікоть дораховуються (IK). Тому нічого не ковзає.
+   Тіло, голова, антена й руки — на пружинах, тож запізнюються й догойдуються. */
+const D2R = Math.PI / 180, PITCH = 9, HOLE = 22;
+const mix = (a, b, t) => a + (b - a) * t;
+const sm = (t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+class Spr {
+  constructor(w, z) { this.w = w; this.z = z; this.x = 0; this.v = 0; }
+  go(t, h, f = 0) { this.v += ((t - this.x) * this.w * this.w - 2 * this.z * this.w * this.v + f) * h; this.x += this.v * h; return this.x; }
+  neg() { this.x = -this.x; this.v = -this.v; }
+}
+/* характер ходи: step — довжина кроку, lift — підйом стопи, lean — нахил, arm/el — руки, crouch — присід, duty — частка кроку на підлозі, hit — вага удару */
+const GAIT = {
+  norm: { step: 0.8, lift: 6.5, lean: 3.5, arm: 34, el: 20, crouch: 0.5, duty: 0.62, rock: 1.4, hit: 34, head: 0 },
+  tired: { step: 0.66, lift: 2.4, lean: 8, arm: 12, el: 6, crouch: 3, duty: 0.74, rock: 2.4, hit: 26, head: 12 },
+  dark: { step: 0.6, lift: 8.5, lean: 5, arm: 13, el: 34, crouch: 4.5, duty: 0.7, rock: 0.8, hit: 10, head: -2 },
+};
+const EZ = {
+  pull: (q) => (q < 0.8 ? 1.05 * sm(q / 0.8) : 1.05 - 0.05 * sm((q - 0.8) / 0.2)),
+  drop: (q) => (q < 0.6 ? 1.1 * (q / 0.6) * (q / 0.6) : 1.1 - 0.1 * sm((q - 0.6) / 0.4)),
+  fall: (q) => q * q,
+};
+const trk = (x, z) => ({ x0: x, z0: z, s: [] });
+const key = (T, t0, t1, x, z, o = {}) => { const L = T.s[T.s.length - 1]; T.s.push({ t0, t1, fx: L ? L.x : T.x0, fz: L ? L.z : T.z0, x, z, ax: o.ax || 0, az: o.az || 0, e: o.e || sm }); };
+const at = (T, t, out) => {
+  let r = null; for (let i = T.s.length - 1; i >= 0; i--) if (t >= T.s[i].t0) { r = T.s[i]; break; }
+  if (!r) { out.x = T.x0; out.z = T.z0; out.mv = false; return out; }
+  const q = clamp((t - r.t0) / (r.t1 - r.t0), 0, 1), e = r.e(q), b = q < 1 ? Math.sin(Math.PI * q) : 0;
+  out.x = mix(r.fx, r.x, e) + r.ax * b; out.z = mix(r.fz, r.z, e) + r.az * b; out.mv = q < 1; return out;
+};
+const SITS = { sit: 1, read: 1, tv: 1, sleep: 1 };
+const EMO = { happy: 'joy', love: 'love', wow: 'wow', alert: 'scare', think: 'think', dizzy: '' };
+
 class Buddy {
   constructor(world, { base = 96, floor = 0, maxH = 0, kind = 'bip' } = {}) {
-    this.kind = kind; this.pal = PAL[kind] || PAL.bip;
-    this.world = world; this.base = base; this.floor = floor; this.lift = 0; this.maxH = maxH; this.level = 1; this.range = null; this.climb = null;
-    this.x = Math.max(4, (world.clientWidth || 300) / 2 - base / 2); this.dir = 1; this.v = 0; this.pv = 0; this.th = 0; this.om = 0;
-    this.target = null; this.cb = null; this.speed = 60; this.acc = 160; this.pause = 2; this.state = 'idle'; this.s = 1; this.h = base * 1.4;
+    this.kind = kind; this.pal = PAL[kind] || PAL.bip; this.pibK = kind === 'pib';
+    this.world = world; this.base = base; this.floor = floor; this.lift = 0; this.liftV = 0; this.maxH = maxH; this.level = 1; this.range = null; this.climb = null;
+    this.x = Math.max(4, (world.clientWidth || 300) / 2 - base / 2); this.v = 0; this.pv = 0; this.a = 0;
+    this.wd = 1; this.vd = 1; this.tt = 9; this.by = 0.3; this.hz = 0.3;
+    this.target = null; this.cb = null; this.speed = 52; this.pause = 2; this.state = 'idle'; this.s = 1; this.h = base * 1.4;
     this.prop = ''; this.wear = new Set(); this.mood = 'normal'; this.flashF = null; this.flashT = 0; this.faceName = '';
-    this.lx = 0; this.ly = 0; this.tlx = 0; this.tly = 0; this.sacc = 1; this.look = null; this.jumpT = 0; this.moving = false; this.wd = 0;
+    this.lx = 0; this.ly = 0; this.tlx = 0; this.tly = 0; this.sacc = 1; this.look = null; this.moving = false;
+    this.t = Math.random() * 50; this.st = 0; this.hold = 0; this.prep = 0; this.pr = 0; this.ready = false; this.mv = 0; this.rest = 0;
+    this.ph = 0; this.lead = 0; this.gait = false; this.duty = 0.62; this.z = 0; this.jmp = null; this.spin = 0; this.lk = 0; this.sitK = 0; this.back = 0; this.backT = 0; this.kf = 0;
+    this.F = { x: null, z: 0, p: 0, down: true, k: 0.5, sw: null, pose: false, to: 0, ro: 0 }; this.B = { x: null, z: 0, p: 0, down: true, k: 0.5, sw: null, pose: false, to: 0, ro: 0 };
+    this.drop = 0; this.imp = new Spr(27, 0.36); this.tilt = new Spr(11, 0.36); this.hx = new Spr(9, 0.8); this.hd = new Spr(12, 0.32); this.hb = new Spr(30, 0.42);
+    this.ant = new Spr(13, 0.11); this.sk = new Spr(13, 0.2); this.aF = new Spr(17, 0.6); this.eF = new Spr(17, 0.6); this.aB = new Spr(17, 0.6); this.eB = new Spr(17, 0.6);
+    this.sq = 0; this.ws = 0; this.wsT = 2; this.fid = null; this.fidT = 4; this.em = null; this.blk = 2; this.blk2 = false; this.blkOn = 0; this.talkT = 0; this.steps = 0;
+    this.P = {}; this.o1 = {}; this.g = { hF: { x: 68, y: 88, a: 0 }, hB: { x: 32, y: 88, a: 0 } }; this.obst = null; this.idleQ = 0;
     this.uid = Math.random().toString(36).slice(2, 8);
     this.el = document.createElement('div'); this.el.innerHTML = '<div class="flip"></div>'; this.flip = this.el.firstChild;
-    this.bub = document.createElement('div'); this.bub.className = 'bubble';
+    this.bub = document.createElement('div'); this.bub.className = 'bubble'; this.bw = 120;
     world.append(this.el, this.bub); this.cls();
   }
-  get W() { return this.world.clientWidth || 300; }
+  /* dir — куди дивиться; зміна напрямку запускає розворот, а не миттєве дзеркало */
+  get dir() { return this.wd; }
+  set dir(v) { v = v < 0 ? -1 : 1; if (v !== this.wd) { this.wd = v; this.tt = 0; this.ready = false; } }
+  get W() { if (!(this.t - this._wt < 1) || !this._w) { this._w = this.world.clientWidth || 300; this._wt = this.t; } return this._w; }
+  get u() { return this.base * this.s / 100; }
+  get cx() { return this.x + this.base / 2; }
   shape(S) {
-    this.Lg = S.leg; this.d = S.leg - 24; const d = this.d; this.Y = (n) => +(n - d).toFixed(1);
+    this.Lg = S.leg; this.d = S.leg - 24; const d = this.d; this.Y = (n) => +(n - d).toFixed(1); this.L = S.leg + 9;
     this.flip.innerHTML = bipSVG(S.leg, this.kind === 'pib' ? this.pal.eye : (T_COL[S.tcol] || T_COL.cyan), this.uid, this.kind);
-    this.faceEl = this.flip.querySelector('.face'); this.antEl = this.flip.querySelector('.antg'); this.faceName = '';
+    const q = (s) => this.flip.querySelector(s); this.faceName = ''; this._a = {};
+    this.n = { shd: q('.shd'), all: q('.all'), up: q('.upper'), head: q('.head'), scr: q('.scr'), chest: q('.chest'), ant: q('.antg'), skirt: q('.skirt'), tail: q('.tail'), e1: q('.ear1'), e2: q('.ear2'),
+      af: q('.af'), ab: q('.ab'), hf: q('.hf'), hb: q('.hb'), lf: q('.lf'), lb: q('.lb'), ff: q('.ftf'), fb: q('.ftb'), armb: q('.arm-b'), armf: q('.arm-f'), legb: q('.leg-b') };
+    this.faceEl = q('.face');
     this.h = this.base * (140 + d) / 100;
     this.s = S.size / 100; if (this.maxH) this.s = Math.min(this.s, this.maxH / this.h);
-    this.el.style.width = this.base + 'px'; this.el.style.height = this.h + 'px';
-    this.el.style.setProperty('--sit', (S.leg * 0.92) + 'px'); this.el.style.setProperty('--lx', (62 + d / 2) + 'px');
+    this.el.style.width = this.base + 'px'; this.el.style.height = this.h + 'px'; this._tr = '';
+    if (!this.climb) { this.F.x = this.B.x = null; }
+    this.armTop(this.back > 0.5);
   }
   cls() {
-    let c = 'buddy st-' + this.state + (this.moving ? ' moving' : '') + (this.prop ? ' prop-' + this.prop : '');
+    let c = 'buddy st-' + this.state + (this.prop ? ' prop-' + this.prop : '') + (this.back > 0.5 ? ' back' : '');
     this.wear.forEach((w) => { c += ' wear-' + w; });
-    if (this.jumpT > performance.now()) c += ' jump';
     if (c !== this._c) { this._c = c; this.el.className = c; }
   }
-  setState(s) { if (this.climb && s !== 'climb') { this.afterClimb = s; return; } this.state = s; this.cls(); }
-  startClimb(to, cb) { this.afterClimb = this.state === 'climb' ? 'idle' : this.state; this.target = null; this.cb = null; this.v = 0; this.climb = { to, cb }; this.state = 'climb'; this.cls(); }
+  setState(s) {
+    if (this.climb && s !== 'climb') { this.afterClimb = s; return; }
+    if (s !== this.state) {
+      this.st = 0; this.fid = null; this.fidT = 3 + Math.random() * 4; if (s !== 'idle' && s !== 'alert') this.em = null;
+      this.state = s; if (s === 'flip') this.jump({ h: 44, spin: 1 });
+      if (s === 'shelter' && !this.jmp) this.jump({ h: 16 });
+    }
+    this.cls();
+  }
   setProp(p) { this.prop = p || ''; this.cls(); }
   setWear(w, on) { if (!!on === this.wear.has(w)) return; on ? this.wear.add(w) : this.wear.delete(w); this.cls(); }
-  flash(f, ms) { this.flashF = f; this.flashT = performance.now() + ms; }
-  lookAt(x, ms = 2000, y = 0) { this.look = { x, y, t: performance.now() + ms }; }
-  goTo(x, cb, speed) { const r = this.range || [2, this.W - this.base - 2]; this.target = clamp(x, r[0], r[1]); this.cb = cb || null; this.speed = speed || 60; }
-  stop() { this.target = null; this.cb = null; }
-  say(t, ms = 3200) { this.bub.textContent = t; this.bub.classList.add('show'); clearTimeout(this.bt); this.bt = setTimeout(() => this.bub.classList.remove('show'), ms); }
-  jump() { this.jumpT = performance.now() + 560; this.cls(); setTimeout(() => this.cls(), 600); }
+  flash(f, ms) { this.flashF = f; this.flashT = performance.now() + ms; if (EMO[f]) this.emote(EMO[f], ms); }
+  emote(k, ms) { if (this.climb || (this.state !== 'idle' && this.state !== 'alert')) return; this.em = { k, t: 0, d: Math.min(ms, 2600) / 1000 }; this.fid = null; }
+  lookAt(x, ms = 2000, y = 0) { this.look = { x, y, t: performance.now() + ms, t0: 0 }; }
+  seat(px) { return px - (30 + this.d) * this.u; }
+  goTo(x, cb, speed) { const r = this.range || [2, this.W - this.base - 2]; this.target = clamp(x, r[0], r[1]); this.cb = cb || null; this.speed = speed || 52; }
+  stop() { this.target = null; this.cb = null; this.wait = null; }
+  say(t, ms = 3200) { this.bub.textContent = t; this.bw = this.bub.offsetWidth || 120; this.talkT = Math.min(1.6, t.length * 0.045); this.bub.classList.add('show'); clearTimeout(this.bt); this.bt = setTimeout(() => this.bub.classList.remove('show'), ms); }
+  jump(o = {}) {
+    if (this.climb || this.jmp || this.lk > 0.05) return false;
+    if (SITS[this.state] || this.state === 'bike' || (this.state === 'shelter' && this.st > 0.1)) return false;
+    this.jmp = { ph: 0, t: 0, h: (o.h || 22) * this.u, spin: o.spin || 0, D: o.D || 0, dir: o.dir || 0, run: o.run || 0 }; return true;
+  }
+  puffs(n) {
+    if (this.world.childElementCount > 160) return;
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement('i'); e.className = 'puff'; const sd = i % 2 ? 1 : -1;
+      e.style.setProperty('--px', (this.cx + sd * (6 + i * 2) * this.u * 1.6 - 3).toFixed(0) + 'px'); e.style.setProperty('--py', (-(this.floor + this.lift) + 2).toFixed(0) + 'px'); e.style.setProperty('--pd', (sd * (6 + i * 2)) + 'px');
+      this.world.insertBefore(e, this.el); setTimeout(() => e.remove(), 460);
+    }
+  }
+  armTop(on) { const n = this.n; if (on) n.all.insertBefore(n.armb, n.armf); else n.all.insertBefore(n.armb, n.legb); }
+
+  /* ---------- кадр: рівні підкроки, тож швидкість не залежить від частоти кадрів ---------- */
   update(dt, wander, wspeed) {
-    const now = performance.now();
-    if (this.climb) {
-      const c = this.climb, dd = c.to - this.floor, step = 46 * dt;
-      if (Math.abs(dd) <= step) { this.floor = c.to; this.climb = null; this.state = this.afterClimb || 'idle'; this.cls(); c.cb && c.cb(); }
-      else this.floor += Math.sign(dd) * step;
-    } else if (this.target !== null) {
-      const dx = this.target - this.x, ad = Math.abs(dx);
-      if (ad < 1.5 && Math.abs(this.v) < 25) { this.x = this.target; this.v = 0; const cb = this.cb; this.stop(); cb && cb(); }
-      else { const des = Math.sign(dx) * Math.min(this.speed, Math.sqrt(2 * this.acc * ad)); this.v += (des - this.v) * Math.min(1, dt * 5); }
+    if (this.F.x === null) this.plantHome();
+    this.wander = wander; this.wspeed = wspeed;
+    const n = Math.max(1, Math.ceil(dt * 100)), h = dt / n;
+    for (let i = 0; i < n; i++) this.step(h);
+    this.faceStep(dt);
+    this.render();
+  }
+  step(h) {
+    this.t += h; this.st += h; const M = this.M = this.state === 'tired' ? GAIT.tired : this.state === 'torch' ? GAIT.dark : GAIT.norm;
+    /* лягти / встати, поверхня під ногами */
+    const lie = this.state === 'lie' && this.st > 0.25 ? 1 : 0; this.lk = clamp(this.lk + (lie ? h / 0.8 : -h / 0.55), 0, 1);
+    const lt = this.state === 'shelter' ? this.lift : this.lift; if (this.liftV !== lt) { const dl = lt - this.liftV; this.liftV = Math.abs(dl) < 0.05 ? lt : this.liftV + dl * Math.min(1, h * 9); }
+    /* спиною до глядача */
+    if (this.back !== this.backT) { const o = this.back > 0.5; this.back = clamp(this.back + Math.sign(this.backT - this.back) * h / 0.22, 0, 1); if ((this.back > 0.5) !== o) { this.cls(); this.armTop(!o); } }
+    if (this.climb) this._climbStep(h);
+    else { this._loco(h); this._turn(h); if (this.climb) return; this._feet(h); }
+    this._body(h, M);
+  }
+  _loco(h) {
+    if (this.jmp) { this._jumpStep(h); this.a += (0 - this.a) * Math.min(1, h * 20); return; }
+    if (this.hold > 0) this.hold -= h;
+    let des = 0; const A = 70 + this.speed * 2, D = 80 + this.speed * 1.8, stuck = this.hold > 0 || this.lk > 0.04 || this.sitK > 0.3;
+    if (this.target !== null) {
+      const dx = this.target - this.x, ad = Math.abs(dx), dir = Math.sign(dx) || 1, av = Math.abs(this.v);
+      if (stuck) { /* спершу встати */ }
+      else if (ad < 0.5 && av < 18) {
+        this.x = this.target; this.v = 0; this.ready = false; this.prep = 0; const cb = this.cb; this.target = null; this.cb = null; cb && cb(); this.pv = 0; if (this.climb || this.jmp) return;
+      } else if (av < 3 && !this.ready) {
+        if (ad > 6) this.dir = dir;
+        const turning = ad > 6 && (this.vd !== this.wd || this.by * this.wd < 0.2);
+        if (!turning) { this.prep += h; if (ad < 9 || this.prep >= (this.speed > 80 ? 0.08 : this.state === 'tired' ? 0.26 : 0.15)) this.ready = true; }
+      } else if (av > 3 && Math.sign(this.v) !== dir) { this.ready = false; this.prep = 0; }
+      else { des = dir * Math.min(this.speed, Math.sqrt(2 * D * ad)); if (this.obst && av > 12 && this._hopOver(dir)) return; }
     } else {
-      this.v *= Math.max(0, 1 - dt * 8);
-      if (wander) {
-        this.pause -= dt;
+      this.ready = false; this.prep = 0;
+      const r = this.range || [2, this.W - this.base - 2];
+      if (this.x < r[0] - 2 || this.x > r[1] + 2) this.goTo(clamp(this.x, r[0], r[1]), null, 60);
+      else if (this.wander && Math.abs(this.v) < 1 && !stuck) {
+        this.pause -= h;
         if (this.pause <= 0) {
-          const slow = wspeed < 35;
-          this.pause = slow ? 4 + Math.random() * 5 : 2.5 + Math.random() * 4;
-          const r = this.range || [2, this.W - this.base - 2]; this.goTo(r[0] + Math.random() * (r[1] - r[0]), null, wspeed);
+          const ws = this.wspeed; this.pause = ws < 35 ? 3 + Math.random() * 4 : 2.5 + Math.random() * 4.5;
+          let x = r[0] + Math.random() * (r[1] - r[0]); if (Math.abs(x - this.x) < 30) x = clamp(this.x + (Math.random() < 0.5 ? -1 : 1) * 60, r[0], r[1]);
+          this.goTo(x, null, ws);
         }
       }
     }
-    if (Math.abs(this.v) > 4) this.dir = Math.sign(this.v);
-    this.x += this.v * dt;
-    const rg = this.range || [2, this.W - this.base - 2];
-    if (!this.climb && (this.x < rg[0] - 1 || this.x > rg[1] + 1) && this.target === null) { this.x = clamp(this.x, rg[0], rg[1]); this.v = 0; }
-    /* антена на пружині */
-    const a = (this.v - this.pv) / Math.max(dt, 0.001); this.pv = this.v;
-    this.om += (-110 * this.th - 7 * this.om - a * 0.05) * dt;
-    if (this.moving) this.om += Math.sin(now * 0.018) * dt * 30 * Math.min(1, Math.abs(this.v) / 60);
-    this.th = clamp(this.th + this.om * dt, -32, 32);
-    if (this.antEl) this.antEl.setAttribute('transform', `rotate(${(this.th * this.dir).toFixed(2)} 50 ${this.Y(18)})`);
-    /* хода */
-    const mv = Math.abs(this.v) > 6;
-    if (mv !== this.moving) { this.moving = mv; this.cls(); }
-    if (mv) { const wd = clamp(26 / Math.abs(this.v), 0.22, 0.9); if (Math.abs(wd - this.wd) > 0.04) { this.wd = wd; this.el.style.setProperty('--wd', wd.toFixed(2) + 's'); } }
-    /* обличчя */
+    const slow = Math.abs(des) < Math.abs(this.v) || des * this.v < 0, lim = (slow ? D * 1.5 : A) * h;
+    this.v += clamp(des - this.v, -lim, lim); if (des === 0 && Math.abs(this.v) < 0.5) this.v = 0;
+    this.x += this.v * h;
+    this.a += ((this.v - this.pv) / h - this.a) * Math.min(1, h * 28); this.pv = this.v;
+  }
+  /* перешкода на шляху (Пилько, відкритий люк): перестрибнути, якщо ціль далі за нею */
+  _hopOver(dir) {
+    const cx = this.cx, u = this.u, tx = this.target + this.base / 2;
+    for (const o of this.obst(this) || []) {
+      const near = dir > 0 ? o[0] - cx : cx - o[1], far = dir > 0 ? o[1] - cx : cx - o[0];
+      if (near > 3 && near < 12 * u + 5 + Math.abs(this.v) * 0.1 && (dir > 0 ? tx - o[1] : o[0] - tx) > 9) {
+        this.jump({ h: (o[2] + 7) / u, D: far + 11 * u + 5 + (o[3] || 0) * dir * 0.5, dir, run: 1 }); if (this.onHop) this.onHop(o[4]); return true;
+      }
+    }
+    return false;
+  }
+  _jumpStep(h) {
+    const J = this.jmp, G = 830 * this.u; J.t += h;
+    if (J.ph === 0) {
+      const pt = J.run ? 0.07 : 0.15; this.v *= Math.max(0, 1 - h * (J.run ? 2 : 14)); this.x += this.v * h;
+      if (J.t >= pt && this.sitK < 0.3) {
+        J.ph = 1; J.t = 0; J.vz = Math.sqrt(2 * G * J.h); J.T = 2 * J.vz / G; J.vx = J.D ? J.dir * clamp(J.D / J.T, 30, 190) : 0; this.v = J.vx; this.pv = this.v;
+        this.F.down = this.B.down = false; this.F.sw = this.B.sw = null; this.gait = false; this.puffs(2);
+      }
+    } else {
+      J.vz -= G * h; this.z += J.vz * h; this.x += J.vx * h;
+      if (J.spin) this.spin = 360 * sm(clamp(J.t / J.T * 1.08 - 0.04, 0, 1)) * J.spin;
+      if (this.z <= 0) {
+        const hit = -J.vz / (150 * this.u + 1); this.z = 0; this.spin = 0; this.jmp = null; this.plantHome(); this.imp.v += 170 * clamp(hit, 0.6, 2.6); this.hd.v += 90; this.ant.v += 160 * (Math.random() < 0.5 ? -1 : 1);
+        this.aF.v += 420; this.aB.v -= 420; this.sk.v += 60; this.puffs(4); this.ready = this.target !== null && Math.sign(this.target - this.x) === Math.sign(this.v); this.pv = this.v; if (!this.ready) this.v = 0;
+      }
+    }
+  }
+  _turn(h) {
+    const k = this.speed > 80 && this.target !== null ? 1.9 : this.state === 'tired' ? 0.65 : 1; this.tt += h * k;
+    const mag = Math.abs(this.v) > 6 || this.prep > 0 ? 1 : 0.3, now = performance.now(), L = this.look && this.look.t > now ? this.look : null;
+    let hy = this.wd * mag;
+    if (L) { L.t0 += h; const rel = clamp((L.x - this.cx) / 60, -1, 1); if (L.t0 > 0.14) hy = Math.abs(this.v) > 6 ? this.wd * mix(1, rel * this.wd, 0.5) : rel; if (L.t0 > 0.5 && rel * this.wd < -0.45 && this.target === null && this.state === 'idle' && !this.jmp) this.dir = -this.wd; }
+    else if (this.fid && this.fid.k === 'look') hy = Math.sin(this.fid.t * 2.6) * 1;
+    const go = (c, t, r) => c + clamp(t - c, -r * h, r * h);
+    if (this.tt > 0.07) this.hz = go(this.hz, hy, 9 * k);
+    if (this.tt > 0.17) {
+      this.by = go(this.by, this.wd * mag, 7.5 * k);
+      if (this.vd !== this.wd && this.by * this.wd >= 0) this.mirror();
+    }
+  }
+  /* зміна дзеркала саме в мить, коли робот стоїть лицем: стопи, руки й нахил лишаються на своїх місцях */
+  mirror() {
+    this.vd = this.wd; const f = this.F; this.F = this.B; this.B = f; [this.F, this.B].forEach((q) => { q.to = -q.to; q.p = -q.p * 0.3; });
+    [['aF', 'aB'], ['eF', 'eB']].forEach(([a, b]) => { const q = this[a]; this[a] = this[b]; this[b] = q; this[a].neg(); this[b].neg(); });
+    this.tilt.neg(); this.hx.neg(); this.hd.neg(); this.ant.neg(); this.sk.neg(); this.lx = -this.lx; this.kf = -this.kf; this.lead = 1 - this.lead; this.steps = 2;
+  }
+  sep() { return 5.5 * (1 - 0.5 * Math.abs(this.by)); }
+  home(i) { return this.cx + this.vd * (i ? -1 : 1) * this.sep() * this.u; }
+  plantHome() { [this.F, this.B].forEach((f, i) => { Object.assign(f, { x: this.home(i), z: 0, p: 0, down: true, k: 0.4, sw: null, pose: false }); }); }
+  /* ---------- стопи ---------- */
+  _feet(h) {
+    const u = this.u, Lp = this.L * u, cx = this.cx, av = Math.abs(this.v), sv = Math.sign(this.v) || this.vd, M = this.M, FB = [this.F, this.B], P = this.P;
+    if (this.jmp && this.jmp.ph === 1) {
+      const J = this.jmp, r = J.vz / Math.sqrt(2 * 830 * u * J.h);
+      FB.forEach((f, i) => {
+        const tk = (J.spin ? 9 : J.run ? 10 : 5) * Math.sqrt(Math.max(0, 1 - r * r)), sp = J.run ? (i ? -11 : 9) * (1 - Math.abs(r) * 0.4) : 0;
+        f.x = mix(f.x + J.vx * h, this.home(i) + this.vd * sp * u, Math.min(1, h * 16)); f.z += (tk * u - f.z) * Math.min(1, h * 18); f.p += ((r > 0 ? 24 * r : 0) - f.p) * Math.min(1, h * 16); f.ro = 0;
+      }); return;
+    }
+    const pose = [P.fF, P.fB];
+    if (av > 5 && !pose[0] && !pose[1]) {
+      const fr = this.froude = av / Lp, run = sm((fr - 3.9) / 2.2), pk = this.pibK ? 0.9 : 1;
+      const lam = clamp(M.step * pk * Lp * Math.sqrt(fr / 2.8), 0.3 * Lp, 1.35 * Lp), T = clamp(2 * lam / av, 0.27, 1.15);
+      this.duty = mix(M.duty, 0.4, run); this.run = run;
+      if (!this.gait) { this.gait = true; const rf = (this.F.x - cx) * sv, rb = (this.B.x - cx) * sv; this.lead = rf <= rb ? 0 : 1; if (!FB[this.lead].down && FB[1 - this.lead].down) { /* уже в повітрі */ } else if (!FB[1 - this.lead].down) this.lead = 1 - this.lead; this.ph = this.duty; FB.forEach((f) => { f.pp = null; }); }
+      this.ph = (this.ph + h / T) % 1;
+      for (let i = 0; i < 2; i++) {
+        const f = FB[i], p = (this.ph + (i === this.lead ? 0 : 0.5)) % 1, wrap = f.pp != null && p < f.pp; f.pp = p; f.sw = null; f.pose = false;
+        if (f.down) {
+          f.k = clamp(p / this.duty, 0, 1);
+          if (p >= this.duty || wrap && f.k < 0.2 && (cx - f.x) * sv > Lp * 0.55) { f.down = false; f.x0 = f.x; f.z0 = 0; f.p0 = f.p; f.q = 0; }
+          else { const st = clamp(lam / (0.8 * Lp), 0.3, 1.1) * (M === GAIT.tired ? 0.55 : 1); f.p = f.k < 0.14 ? -13 * st * (1 - f.k / 0.14) : f.k > 0.58 ? 34 * st * Math.pow((f.k - 0.58) / 0.42, 1.5) : 0; }
+        }
+        if (!f.down) {
+          if (f.q == null || f.x0 == null) { f.q = 0; f.x0 = f.x; f.z0 = f.z; f.p0 = f.p; }
+          const st = clamp(lam / (0.8 * Lp), 0.3, 1.1), q = wrap ? 1 : (f.q = Math.max(f.q, clamp((p - this.duty) / (1 - this.duty), 0, 1)));
+          const xl = cx + this.v * ((1 - q) * (1 - this.duty) * T + T * this.duty * 0.5) + this.vd * (i ? -1 : 1) * this.sep() * u;
+          f.x = mix(f.x0, xl, sm(q)); f.z = f.z0 * (1 - q) + mix(M.lift, 11, run) * (this.pibK ? 1.15 : 1) * u * Math.sin(Math.PI * Math.pow(q, 0.85)); f.p = mix(f.p0, -13 * st, sm(q * 1.15)); f.to += (Math.abs(this.by) * 2.2 - f.to) * Math.min(1, h * 14);
+          if (wrap) { f.down = true; f.z = 0; f.k = 0; f.q = null; f.x0 = null; this._hit(mix(1, 1.7, run)); }
+        }
+      }
+      return;
+    }
+    /* стоїмо: дотягнути ноги під себе короткими кроками */
+    if (this.gait) { this.gait = false; FB.forEach((f, i) => { if (!f.down) f.sw = { q: clamp((f.q || 0) * 0.8, 0, 0.7), d: 0.2, x0: f.x, z0: f.z, p0: f.p, l: 1.5 }; f.q = null; f.x0 = null; }); }
+    this.run = 0;
+    let busy = false;
+    FB.forEach((f, i) => {
+      const o = pose[i];
+      if (o) { f.pose = true; f.down = false; f.sw = null; const r = Math.min(1, h * (o[3] || 16)); f.x = mix(f.x, cx + this.vd * o[0] * u, r); f.z = mix(f.z, o[1] * u, r); f.p = mix(f.p, o[2] || 0, r); busy = true; return; }
+      if (f.pose) { f.pose = false; f.sw = { q: 0, d: 0.2, x0: f.x, z0: f.z, p0: f.p, l: 1 }; }
+      if (!f.down && !f.sw) f.sw = { q: 0, d: 0.16, x0: f.x, z0: f.z, p0: f.p, l: 1 };
+      if (f.sw) {
+        const w = f.sw; w.q += h / w.d; const q = Math.min(1, w.q); f.x = mix(w.x0, this.home(i), sm(q)); f.z = w.z0 * (1 - sm(q)) + w.l * u * Math.sin(Math.PI * q); f.p = w.p0 * (1 - q) * (1 - q); f.to += ((Math.abs(this.by) > 0.6 ? 2.2 * Math.abs(this.by) : 0) - f.to) * Math.min(1, h * 16);
+        if (q >= 1) { f.down = true; f.z = 0; f.p = 0; f.k = 0.4; f.sw = null; this._hit(0.45); } else busy = true;
+      }
+    });
+    if (!busy && !this.jmp) {
+      const df = Math.abs(this.F.x - this.home(0)), db = Math.abs(this.B.x - this.home(1)), i = this.steps ? (this.steps % 2 ? 1 : 0) : df >= db ? 0 : 1, f = FB[i];
+      if (this.steps || Math.max(df, db) > 0.9 || Math.abs(f.to) > 0.4 && Math.abs(this.by) < 0.4 && this.rest > 0.25) {
+        if (this.steps) this.steps--; f.down = false; f.sw = { q: 0, d: this.state === 'tired' ? 0.24 : 0.15, x0: f.x, z0: 0, p0: f.p, l: this.state === 'tired' ? 2 : 4 };
+      }
+    }
+    FB.forEach((f) => { if (f.down) f.p *= Math.max(0, 1 - h * 14); });
+  }
+  _hit(k) { const M = this.M; this.imp.v += M.hit * k * (this.pibK ? 0.7 : 1); this.hd.v += 26 * k; this.ant.v += 85 * k * (this.ph < 0.5 ? 1 : -1); this.sk.v += 26 * k * (this.ph < 0.5 ? 1 : -1); }
+
+  /* ---------- пози ---------- */
+  _pose(h) {
+    const P = this.P, s = this.st, T = this.t, sn = Math.sin, d = this.d, Yy = (n) => n - d, S = this.state;
+    P.aF = -2; P.eF = -3; P.aB = 2; P.eB = 3; P.hF = P.hB = null; P.hr = null; P.drop = 0; P.tilt = 0; P.head = 0; P.hx = 0; P.sq = 0; P.sF = 1; P.sB = 1; P.shake = 0; P.fF = P.fB = null; P.w = 17; P.sit = 0; P.kF = 1; P.kB = 1; P.dr = 26; P.hy = 0;
+    const sit = (tw) => { P.sit = 1; P.dr = 8; P.drop = this.Lg + 3; P.fF = [27 + sn(tw * 1.7) * 1.2, 1, -26 + sn(tw * 2.1) * 9, 9]; P.fB = [20, 0.5, -16 + sn(tw * 1.3 + 2) * 6, 9]; P.sq = sn(T * 2.1) * 0.012; };
+    switch (S) {
+      case 'alert': P.drop = 2.5; P.tilt = 3; P.aF = -18; P.eF = -45; P.aB = 14; P.eB = 40; break;
+      case 'lie': P.aF = -7; P.aB = 7; P.sq = sn(T * 1.7) * 0.022; P.fF = [5.5, 0, 14, 12]; P.fB = [-5.5, 0, 14, 12]; if ((T % 17) < 0.5) { P.shake = 0.6; P.aF = -30; } break;
+      case 'sleep': sit(0); P.head = 13 + sn(T * 1.6) * 4; P.sq = sn(T * 1.6) * 0.02; P.aF = -14; P.aB = 10; break;
+      case 'read': sit(T); P.aF = -26; P.eF = -34; P.aB = -14; P.eB = -42; P.head = 7 + sn(T * 0.8) * 4; if ((s % 3.4) > 3) { P.eF = -52; P.eB = -70; } break;
+      case 'sit': sit(T); P.tilt = -7; P.aB = 26; P.eB = 6; P.aF = -22; P.eF = -20; P.head = sn(T * 0.9) * 6; break;
+      case 'tv': sit(T * 0.6); P.aF = -24; P.eF = -28; P.aB = 12; P.eB = -30; P.head = sn(T * 0.7) * 3 - 3; if ((s % 5) > 4.2) { P.drop -= 2.5; P.head = 6 * sn(T * 16); } break;
+      case 'shelter': {
+        P.sit = this.z > 0.5 || s < 0.3 ? 0 : 1; P.sq = sn(T * 2) * 0.012; P.aF = -16; P.eF = 24; P.aB = 16; P.eB = -24; P.tilt = 2; P.head = sn(T * 0.8) * 5;
+        if (!this.jmp) { P.drop = 0; const zl = Math.max(0, -this.liftV / this.u); P.fF = [6, zl + 0.5 + 1.2 * sn(T * 3.1), 12 * sn(T * 3.1) + 6, 10]; P.fB = [-6, zl + 0.5 - 1.2 * sn(T * 3.1), -12 * sn(T * 3.1) + 6, 10]; } break;
+      }
+      case 'torch': P.aF = -64 + sn(T * 1.4) * 9; P.eF = -28 + sn(T * 2.3) * 6; P.sF = 0.12; P.sB = 0.7; P.aB = 10; P.eB = 26; P.drop = 3; P.tilt = 2; P.head = sn(T * 0.9) * 5; break;
+      case 'warn': P.aF = -163 + sn(T * 10) * 9; P.eF = -4; P.sF = 0; P.aB = 12; break;
+      case 'umb': P.aB = 172 + sn(T * 2) * 3; P.eB = 4; P.sB = 0; P.head = sn(T * 1.7) * 4; break;
+      case 'shock': P.aF = -128 + sn(T * 61) * 14; P.eF = -40 + sn(T * 47) * 22; P.aB = 128 + sn(T * 53) * 14; P.eB = 40 + sn(T * 57) * 22; P.shake = 2.2; P.drop = 3; P.head = sn(T * 70) * 7; P.w = 40; P.fF = [11, 0, sn(T * 60) * 8, 30]; P.fB = [-11, 0, sn(T * 50) * 8, 30]; P.kB = -1; break;
+      case 'dizzy': P.tilt = 8 * sn(T * 3.4); P.hx = 3.5 * sn(T * 3.4 + 1); P.head = 13 * sn(T * 3.4 - 0.9); P.drop = 2.5 + 1.5 * sn(T * 6.8); P.aF = -10 - 14 * sn(T * 3.4); P.aB = 10 - 14 * sn(T * 3.4); break;
+      case 'dance': {
+        const b = T * Math.PI / 0.38, c = Math.abs(sn(b)), l = sn(b) > 0; P.drop = 5.5 - 8 * c; P.hx = 3.5 * sn(b); P.tilt = 5 * sn(b); P.head = -8 * sn(b); P.w = 30; P.kB = -1;
+        const q = Math.floor(s / 1.52) % 3; if (q === 0) { P.aF = -150 + 24 * sn(b); P.eF = -18; P.aB = 150 + 24 * sn(b); P.eB = 18; } else if (q === 1) { P.aF = -70 - 40 * sn(b); P.eF = -70; P.aB = 70 - 40 * sn(b); P.eB = 70; } else { P.hF = [82, Yy(80)]; P.hB = [18, Yy(80)]; P.aF = null; }
+        if (l) P.fF = [8, 7 * c, 14 * c, 34]; else P.fB = [-8, 7 * c, 14 * c, 34]; break;
+      }
+      case 'paint': P.aF = -58 + sn(T * 2.1) * 12; P.eF = -38 + sn(T * 6.2) * 16; P.head = -4 + sn(T * 1.3) * 4; P.tilt = 2 + sn(T * 2.1) * 2; P.aB = 8; P.eB = -14; P.w = 24; if ((s % 3.6) > 2.9) { P.tilt = -5; P.head = 9; P.aF = -30; } break;
+      case 'solder': P.tilt = 8; P.head = 9; P.drop = 2; P.aF = -30 + sn(T * 3) * 4; P.eF = -50 + sn(T * 9) * 5; P.aB = -18; P.eB = -34; P.w = 28; break;
+      case 'bike': {
+        const w = T * 8.5; P.sit = 0.2; P.drop = -(18 / this.u - (30 + d)); P.aF = -52; P.eF = -20; P.aB = -40; P.eB = -26; P.tilt = 9 + sn(w * 2) * 1.6; P.head = -6 + sn(w) * 3; P.hx = sn(w) * 1.3; const r = 4.6, cz = 8;
+        P.fF = [5 + r * Math.cos(w), cz + r * sn(-w), 10 * sn(w), 40]; P.fB = [5 - r * Math.cos(w), cz - r * sn(-w), -10 * sn(w), 40]; break;
+      }
+      case 'water': P.aF = -34 + sn(T * 2.6) * 7; P.eF = -36 + sn(T * 2.6 + 0.6) * 6; P.tilt = 7; P.head = 6; P.drop = 1.5; P.aB = 12; break;
+      case 'fix': { const c = Math.max(0, sn(T * 5)); P.aF = -112; P.eF = -34 + c * 16 * sn(T * 26); P.tilt = 3; P.head = -7; P.w = 34; P.aB = 10; P.eB = 20; if ((s % 2.6) > 2.1) { P.tilt = -4; P.head = 8; P.aF = -80; } break; }
+      case 'drink': { const q = s % 2.4, k = sm((q - 0.5) / 0.35) * (1 - sm((q - 1.7) / 0.35)); P.aF = null; P.hF = [mix(80, 69, k), Yy(mix(74, 54, k))]; P.hr = mix(-92, -138, k); P.head = -9 * k; P.tilt = -5 * k; P.aB = 6; break; }
+      case 'squat': { const k = (1 - Math.cos(T * 6.6)) / 2; P.drop = 13 * k; P.kB = -1; P.aF = -88 * mix(0.25, 1, k); P.aB = 88 * mix(0.25, 1, k); P.head = -4 * k; P.sq = -0.02 * k; break; }
+      case 'sweep': { const k = sn(T * 6); P.aF = -15 - 15 * k; P.eF = -4 - 4 * k; P.sF = 0; P.aB = -20 - 12 * k; P.eB = -26; P.sB = 0; P.tilt = 5 + 4 * k; P.head = 5; P.hx = 2 * k; break; }
+      case 'wave': P.aF = -132 + sn(T * 3) * 4; P.eF = -30 + sn(T * 15) * 30; P.w = 30; P.tilt = -3; P.head = 7 * sn(T * 5); P.hx = -1.5; P.aB = 26; P.eB = -70; break;
+      case 'stretch': { const k = sm(s / 0.7) * (1 - sm((s - 2.3) / 0.5)); P.aF = mix(-6, -174, k); P.aB = mix(6, 174, k); P.eF = -10 * k; P.eB = 10 * k; P.drop = -3 * k; P.sq = 0.05 * k; P.tilt = -5 * k + 4 * k * sn(s * 3.4); P.head = -8 * k; P.fF = k > 0.05 ? [5.5, 0, 24 * k, 30] : null; P.fB = k > 0.05 ? [-5.5, 0, 24 * k, 30] : null; break; }
+      case 'kick': {
+        const a = sm(s / 0.1) * (1 - sm((s - 0.1) / 0.08)), b = sm((s - 0.12) / 0.06) * (1 - sm((s - 0.3) / 0.25)); if (s < 0.55) P.fF = [5.5 - 16 * a + 25 * b, 5 * a + 9 * b, 24 * a - 26 * b, 60]; P.tilt = 4 * a - 9 * b; P.aF = 40 * b - 20 * a; P.aB = -46 * b; P.w = 30; if (s > 0.7) { P.aF = -150; P.aB = 150; P.drop = 2 * Math.abs(sn(T * 9)); } break;
+      }
+      case 'shiver': P.shake = 0.9; P.aF = null; P.hF = [57, Yy(74)]; P.hB = [43, Yy(70)]; P.drop = 3.5; P.head = 5 + sn(T * 40) * 1.5; P.sq = -0.02; break;
+      case 'flip': P.aF = -120; P.eF = -50; P.aB = 120; P.eB = 50; break;
+      default: break;
+    }
+    if (S === 'idle' || S === 'tired') this._idle(P, h);
+    if (S === 'torch' && this.mv < 0.2) { P.head += sn(T * 1.3) * 5; P.tilt += 2; }
+    if (this.em) this._emo(P, h);
+    if (this.talkT > 0) { this.talkT -= h; P.head += sn(T * 15) * 2.4; P.drop += 0.5 * sn(T * 15); }
+    if (P.hF) { this._ikA(P.hF[0] - 68.5, P.hF[1] - 63.5 + d, 1, this.o1); P.aF = this.o1.a; P.eF = this.o1.e; }
+    if (P.hB) { this._ikA(P.hB[0] - 31.5, P.hB[1] - 63.5 + d, -1, this.o1); P.aB = this.o1.a; P.eB = this.o1.e; }
+    return P;
+  }
+  /* стоїть, але живий: дихає, переминається, озирається, чухає потилицю */
+  _idle(P, h) {
+    const T = this.t, sn = Math.sin, td = this.state === 'tired', d = this.d, Yy = (n) => n - d, r = 1 - this.mv;
+    P.sq = sn(T * (td ? 1.5 : 2.4)) * (td ? 0.024 : 0.017) * r;
+    if (td) { P.drop = 2.5; P.tilt = 6; P.head = 13 + sn(T * 1.5) * 2; P.aF = -9; P.aB = -3; if ((T % 9) > 7.2 && r > 0.8) { P.aF = null; P.hF = [64, Yy(24)]; P.head = 4; } }
+    if (r < 0.9) { this.fid = null; return; }
+    this.wsT -= h; if (this.wsT <= 0) { this.wsT = 2.2 + Math.random() * 3.5; this.ws = this.ws ? 0 : (Math.random() < 0.5 ? -1 : 1); }
+    P.hx += this.ws * 2.6; P.tilt -= this.ws * 1.6; P.head += this.ws * 2.4;
+    if (this.em || td) return;
+    if (!this.fid) { this.fidT -= h; if (this.fidT <= 0) { const l = this.pibK ? ['look', 'sway', 'bow', 'tap', 'look', 'hip', 'toes'] : ['look', 'scratch', 'rock', 'tap', 'look', 'neck', 'hip']; let k = rnd(l); if (k === this.fidL) k = rnd(l); this.fidL = k; this.fid = { k, t: 0, d: { look: 2.4, scratch: 1.9, rock: 2.2, tap: 1.8, neck: 2, hip: 3, sway: 2.6, bow: 1.8, toes: 1.5 }[k] }; } return; }
+    const f = this.fid; f.t += h; if (f.t > f.d) { this.fid = null; this.fidT = 3.5 + Math.random() * 6; return; }
+    const w = sm(f.t / 0.25) * (1 - sm((f.t - f.d + 0.25) / 0.25)), t = f.t;
+    if (f.k === 'scratch') { P.aF = null; P.hF = [73 + sn(t * 26) * 2.2, Yy(24) + sn(t * 26) * 1.6]; P.head = -9 * w; P.w = 26; P.tilt -= 2 * w; }
+    else if (f.k === 'bow') { P.aF = null; P.hF = [62 + sn(t * 11) * 2.5, Yy(13)]; P.head = 7 * w; P.w = 24; }
+    else if (f.k === 'rock') { const k = sn(t * 5.6) * w; P.tilt = 6 * k; P.fF = [5.5, 0, 17 * k, 30]; P.fB = [-5.5, 0, 17 * k, 30]; P.hx = 2.5 * k; }
+    else if (f.k === 'toes') { const k = Math.abs(sn(t * 4.2)) * w; P.drop = -3.5 * k; P.fF = [5.5, 0, 26 * k, 30]; P.fB = [-5.5, 0, 26 * k, 30]; P.aF = -20 * k; P.aB = 20 * k; }
+    else if (f.k === 'tap') { P.fF = [7, 0, -16 * Math.max(0, sn(t * 15)) * w, 40]; P.aF = null; P.hF = [80, Yy(82)]; P.head = 5 * w; }
+    else if (f.k === 'neck') { P.head = 15 * sn(t * 3.2) * w; }
+    else if (f.k === 'hip') { P.aF = null; P.hF = [74, Yy(86)]; P.hB = [26, Yy(86)]; P.tilt -= 2 * w; P.head = 4 * sn(t * 2); }
+    else if (f.k === 'sway') { const k = sn(t * 4.8) * w; P.hx = 4 * k; P.tilt = -3.5 * k; P.head = 6 * k; P.aF = -22; P.aB = 22; P.kB = -1; this.sk.v += k * h * 260; }
+  }
+  _emo(P, h) {
+    const e = this.em, T = this.t, sn = Math.sin, Yy = (n) => n - this.d; e.t += h; if (e.t > e.d || this.mv > 0.5) { this.em = null; return; }
+    const w = sm(e.t / 0.14) * (1 - sm((e.t - e.d + 0.25) / 0.25)); if (w < 0.03) return; P.w = 24;
+    if (e.k === 'joy') { P.aF = -148 + 14 * sn(T * 13); P.eF = -16; P.aB = 148 + 14 * sn(T * 13); P.eB = 16; P.drop = (4 - 6 * Math.abs(sn(T * 6.5))) * w; P.head = 6 * sn(T * 6.5) * w; P.kB = -1; }
+    else if (e.k === 'love') { P.aF = null; P.hF = [57, Yy(72)]; P.hB = [43, Yy(72)]; P.head = 9 * sn(T * 4) * w; P.hx = 3 * sn(T * 4) * w; P.tilt = -3 * sn(T * 4) * w; }
+    else if (e.k === 'wow') { P.aF = -42; P.eF = -48; P.aB = 42; P.eB = 48; P.tilt = -7 * w; P.head = -5 * w; P.drop = -1.5 * w; P.hx = -2.5 * w; }
+    else if (e.k === 'scare') { P.aF = null; P.hF = [71, Yy(50)]; P.hB = [29, Yy(50)]; P.tilt = -9 * w; P.drop = 5 * w; P.shake = 0.8 * w; P.head = -4 * w; P.kB = -1; }
+    else if (e.k === 'think') { P.aF = null; P.hF = [60, Yy(54)]; P.hB = [57, Yy(78)]; P.head = 10 * w; P.tilt = 3 * w; }
+    else if (e.k === 'look') { P.tilt = 9 * w; P.head = 8 * w; P.drop = 1.5 * w; P.aF = null; P.hF = [80, Yy(82)]; P.aB = 24; P.hx = 3 * w; }
+  }
+  _ikA(dx, dy, side, o) {
+    const D = Math.max(3, Math.hypot(dx, dy)), r = clamp(D, 1, 24.4), tt = Math.atan2(-dx, dy) / D2R, al = Math.acos(clamp((144 + r * r - 156.25) / (24 * r), -1, 1)) / D2R;
+    const c1 = tt + al, c2 = tt - al, e1 = -Math.sin(c1 * D2R) * side, e2 = -Math.sin(c2 * D2R) * side; let a = e1 > e2 ? c1 : c2;
+    const ex = -Math.sin(a * D2R) * 12, ey = Math.cos(a * D2R) * 12, tx = dx * r / D, ty = dy * r / D; let b = Math.atan2(-(tx - ex), ty - ey) / D2R;
+    if (side > 0) { while (a > 95) a -= 360; while (a < -265) a += 360; } else { while (a < -95) a += 360; while (a > 265) a -= 360; }
+    let e = b - a; while (e > 180) e -= 360; while (e < -180) e += 360; o.a = a; o.e = e; o.k = Math.max(1, D / 24.5); return o;
+  }
+
+  /* ---------- тіло на пружинах ---------- */
+  _body(h, M) {
+    const P = this._pose(h), u = this.u, av = Math.abs(this.v), vl = this.v * this.vd, al = this.a * this.vd, run = this.run || 0, C = this.climb;
+    this.mv += ((av > 5 || (this.jmp && this.jmp.ph) ? 1 : 0) - this.mv) * Math.min(1, h * 9); this.rest = av < 1 && !this.jmp ? this.rest + h : 0;
+    this.sitK += ((P.sit || 0) - this.sitK) * Math.min(1, h * (P.sit ? 8 : 6)); this.pr += ((this.prep > 0 && !this.ready ? 1 : 0) - this.pr) * Math.min(1, h * 26);
+    let drop = P.drop, tilt = P.tilt, head = P.head, aF = P.aF, eF = P.eF, aB = P.aB, eB = P.eB;
+    if (C) { drop = 0; tilt = C.tilt || 0; head = -tilt * 0.6 + (C.up ? -3 : 4); }
+    else {
+      const w = this.mv, J = this.jmp, Lp = this.L * u;
+      if (w > 0.02 && !J) {
+        const rf = clamp((this.F.x - this.cx) * this.vd / (Lp * 0.6), -1.1, 1.1), rb = clamp((this.B.x - this.cx) * this.vd / (Lp * 0.6), -1.1, 1.1);
+        const am = mix(M.arm, 52, run) * (this.pibK ? 0.8 : 1) * w, el = mix(M.el, 78, run) * w;
+        aF = mix(aF + am * rf * P.sF, aF, 0); eF -= P.sF * (el * (0.65 - 0.35 * rf)); aB = mix(aB, -aB * 0.5, P.sB * w) + am * rb * P.sB; eB = mix(eB, -(el * (0.65 - 0.35 * rb)), P.sB * w);
+        drop += (M.crouch + run * 2.2) * w; if (run > 0.05) drop += run * 3 * Math.cos(4 * Math.PI * (this.ph - this.duty / 2)) * w;
+        tilt += (mix(M.lean, 11, run) * Math.sign(vl) * Math.min(1, av / 30) + M.rock * Math.sin(4 * Math.PI * this.ph)) * w + (this.pibK ? 2.4 * Math.sin(2 * Math.PI * this.ph) * w : 0);
+        head += M.head * w - (M === GAIT.tired ? 6 : 0) * w;
+      }
+      if (this.pr > 0.02) { const r = this.pr * (this.speed > 80 ? 1.3 : 1); drop += 6 * r; tilt -= 6 * r; if (P.sF) aF += 16 * r; aB += 16 * r; }
+      if (J) {
+        if (J.ph === 0) { const r = sm(J.t / 0.14); drop += (J.spin ? 11 : J.h / u > 18 ? 9 : 6) * r; tilt += 5 * r; aF = mix(aF, 32, r); aB = mix(aB, J.run ? 32 : -32, r); eF = eB = 0; }
+        else { const r = J.vz / Math.sqrt(2 * 830 * u * J.h); drop = 0; P.sq = 0.09 * Math.abs(r) - 0.02; if (J.run) { aF = -96; eF = -20; aB = 70; eB = 0; tilt = 8 * r; } else if (!J.spin) { aF = mix(-62, -128, sm(0.5 - r * 0.5 + 0.2)); aB = -aF; eF = -14; eB = 14; } }
+      }
+      tilt += clamp(al * 0.045, -11, 11) * (this.speed > 80 ? 0.8 : 1);
+      /* скільки треба присісти, щоб опорні ноги дістали до підлоги */
+      if (!P.sit && !(J && J.ph)) {
+        const Lm = this.L * 1.02; let need = 0;
+        for (const [f, sd] of [[this.F, 1], [this.B, -1]]) if (f.down) { const a = this._ankle(f), dx = 50 + this.vd * (f.x - this.cx) / u + a[0] - (50 + sd * this.sep() + this.hx.x), hh = Math.sqrt(Math.max(9, Lm * Lm - dx * dx)); need = Math.max(need, this.L - hh - a[1]); }
+        drop = Math.max(drop, Math.min(need, 13));
+      }
+    }
+    if (C) { this.drop += (0 - this.drop) * Math.min(1, h * 20); this.imp.go(0, h); }
+    else { this.drop += (drop - this.drop) * Math.min(1, h * (this.jmp ? 30 : P.dr)); this.imp.go(0, h); if (this.imp.x < -1.5) this.imp.x = -1.5; }
+    const ot = this.tilt.v; this.tilt.go(tilt, h); const ta = (this.tilt.v - ot) / h; this.hx.go(C ? 0 : P.hx, h);
+    this.hd.go(head - this.tilt.x * 0.45, h, -al * 3.2 - ta * 0.12); this.hb.go(this.drop + this.imp.x - this.z / u * 0.25, h);
+    this.ant.go(0, h, -al * 9 - this.hd.v * 3.2 - ta * 0.2); this.sk.go(clamp(-vl * 0.075, -6, 6), h, -al * 3.4 - this.hx.v * 8);
+    if (this.jmp && this.jmp.ph) { this.sk.v += -this.jmp.vz * h * 1.2; this.ant.v += this.jmp.vz * h * 0.8; }
+    this.sq += (P.sq - this.sq) * Math.min(1, h * 22);
+    if (!C) { const w = P.w; [['aF', aF], ['eF', eF], ['aB', aB], ['eB', eB]].forEach(([k, v]) => { const q = this[k]; q.w = w; q.z = w > 25 ? 0.75 : 0.6; q.go(v == null ? 0 : v, h); }); }
+    this.shake = P.shake; this.hr = P.hr; const kt = P.kB < 0 ? -1 : Math.abs(this.by) > 0.55 || P.sit || SITS[this.state] ? 1 : -1; this.kf += (kt - this.kf) * Math.min(1, h * 12);
+  }
+  /* щиколотка при повороті стопи навколо носка або п'яти (зсув відносно пласкої стопи) */
+  _ankle(f) { if (Math.abs(f.p) < 0.3) return [0, 0]; const px = (f.p > 0 ? 11.5 : -3.5) + (f.ro || 0), a = f.p * D2R, x = -px, y = -7; return [px + x * Math.cos(a) - y * Math.sin(a), -(7 + x * Math.sin(a) + y * Math.cos(a))]; }
+
+  /* ---------- драбина: увесь підйом розкладено на рухи рук, ніг і тіла ---------- */
+  startClimb(to, cb, o = {}) {
+    const u = this.u, up = to > this.floor, z0 = Math.min(to, this.floor), N = Math.round(Math.abs(to - this.floor) / PITCH), zt = z0 + N * PITCH, vd = this.vd, lx = o.lx || this.cx, off = o.off || HOLE;
+    const SH = (64.5 + this.d) * u, hx = Math.min(25.5 * u, (o.lw || 30) / 2 - 3), fs = 7 * u, e = o.side || 1, RZ = 1.4, rest = (40 + this.d) * u;
+    const W = (p) => [this.cx + vd * (p.x - 50) * u, this.floor + (128 - p.y) * u], hF = W(this.g.hF), hB = W(this.g.hB);
+    const T = { b: trk(this.cx, this.floor), hF: trk(hF[0], hF[1]), hB: trk(hB[0], hB[1]), fF: trk(this.F.x, this.floor + this.F.z), fB: trk(this.B.x, this.floor + this.B.z), tl: trk(0, 0) };
+    const A = vd === e ? 'F' : 'B', O = A === 'F' ? 'B' : 'F', sd = (k) => (k === 'F' ? vd : -vd), rz = (j) => z0 + j * PITCH, fz = (j) => (j <= 0 ? z0 : j >= N ? zt : rz(j) + RZ), hand = (k, j) => [lx + sd(k) * hx, rz(j)];
+    const reachU = (z) => Math.round((z - z0 + SH + 24 * u) / PITCH), reach = (z) => Math.min(N, reachU(z)), H = { F: 0, B: 0 }, xl = Math.max(0, Math.round(this.d * u / PITCH)); /* довгі ноги — край на щабель нижче */
+    let t = 0.55, end;
+    if (up) {
+      key(T.b, 0.1, 0.6, lx, z0); H[A] = reach(z0); H[O] = H[A] - 1;
+      key(T['h' + A], t, t + 0.45, ...hand(A, H[A]), { ax: sd(A) * 3 }); key(T['h' + O], t + 0.3, t + 0.75, ...hand(O, H[O]), { ax: sd(O) * 3 }); t += 0.95;
+      for (let k = 1; k < N - xl; k++) {
+        const f = k % 2 ? O : A, hd = f === A ? O : A, bz = k === 1 ? z0 + 1.5 : fz(k - 1) - 1.2;
+        const pz = k <= 2 ? z0 : fz(k - 2) - 1.2, r = reach(pz);
+        if (r > H[hd]) { key(T['h' + hd], t, t + 0.34, ...hand(hd, r), { ax: sd(hd) * 2.5 }); H[hd] = r; }
+        key(T['f' + f], t + 0.3, t + 0.72, lx + sd(f) * fs, fz(k), { ax: sd(f) * 3.2, az: 1.5 });
+        key(T.b, t + 0.3, t + 0.88, lx - sd(f) * 1.5, bz, { e: EZ.pull }); key(T.tl, t + 0.05, t + 0.8, sd(f) * vd * 4, 0); t += 1;
+      }
+      /* край: руки впираються в підлогу, нога перекидається через борт, далі встати */
+      const q = 1.35, fx = lx + e * off;
+      key(T.b, t, t + 0.5 * q, lx + e * off * 0.3, zt - (25.5 + this.d) * u, { e: EZ.pull }); key(T.tl, t, t + 0.5 * q, e * vd * 13, 0);
+      key(T['h' + A], t + 0.05, t + 0.35 * q, lx + e * (off - 2), zt + 1, { az: 5 }); key(T['h' + O], t + 0.1, t + 0.4 * q, lx - e * 1, zt + 1, { az: 3 });
+      key(T['f' + A], t + 0.25 * q, t + 0.85 * q, fx + e * 5.5 * u, zt, { az: 7, ax: -e * 2 });
+      key(T.b, t + 0.62 * q, t + 1.25 * q, fx + e * 1 * u, zt - (21 + this.d) * u, { e: sm }); key(T.tl, t + 0.7 * q, t + 1.3 * q, e * vd * 17, 0);
+      key(T['f' + O], t + 0.64 * q, t + 1.3 * q, fx - e * 5.5 * u, zt, { az: 8, ax: -e * 3 });
+      key(T['h' + O], t + 0.6 * q, t + 1.25 * q, fx - e * 18.5 * u, zt + rest - 8 * u, { az: 3 }); key(T['h' + A], t + 1.05 * q, t + 1.6 * q, fx + e * 18.5 * u, zt + rest);
+      key(T.b, t + 1.4 * q, t + 1.85 * q, fx, zt, { e: EZ.pull }); key(T.tl, t + 1.4 * q, t + 1.85 * q, 0, 0); end = t + 1.9 * q; this._cb = t + 1.35 * q;
+    } else {
+      /* сісти до краю, намацати ногою щабель, далі спускатися: нога шукає щабель, вага падає слідом, рука перехоплюється, друга тримає */
+      const sx = this.cx, q = 1.25;
+      key(T.b, 0.35, 0.35 + 0.5 * q, sx - e * 2, zt - (27.5 + this.d) * u); key(T.tl, 0.35, 0.35 + 0.5 * q, -e * vd * 9, 0);
+      key(T['h' + A], 0.45, 0.45 + 0.4 * q, lx + e * (off - 3), zt + 1, { az: 2 }); key(T['h' + O], 0.75, 0.75 + 0.4 * q, lx + e * 2, zt, { az: 5 }); t = 1.1;
+      key(T['f' + O], t, t + 0.6 * q, lx - e * fs, fz(N - 1 - xl), { az: 6 }); key(T.b, t + 0.3 * q, t + 0.85 * q, lx + e * off * 0.45, zt - (28 + this.d) * u);
+      key(T['f' + A], t + 0.75 * q, t + 1.3 * q, lx + e * fs, fz(N - 2 - xl), { az: 6 }); key(T.b, t + 0.86 * q, t + 1.45 * q, lx, fz(N - 2 - xl) - 1.2, { e: EZ.drop }); key(T.tl, t + 0.8 * q, t + 1.4 * q, 0, 0);
+      key(T['h' + O], t + 0.62 * q, t + 0.92 * q, ...hand(O, N), { az: 2 }); key(T['h' + A], t + 1.0 * q, t + 1.35 * q, ...hand(A, N), { az: 2 }); H.F = H.B = N; t += 1.6 * q;
+      let j = N - 1 - xl, f = O; const hop = o.hop !== false && this.state !== 'tired', last = hop ? 2 : 1;
+      while (j - 2 >= last) {
+        const hd = f === A ? O : A; key(T['f' + f], t, t + 0.42, lx + sd(f) * fs, fz(j - 2), { ax: sd(f) * 3 }); key(T.b, t + 0.12, t + 0.62, lx + sd(f) * 1.5, fz(j - 2) - 1.2, { e: EZ.drop }); key(T.tl, t, t + 0.6, -sd(f) * vd * 4, 0);
+        const r = Math.min(H[hd], reachU(fz(j - 2) - 1.2) - 2); if (r < H[hd]) { key(T['h' + hd], t + 0.2, t + 0.62, ...hand(hd, r), { ax: sd(hd) * 2 }); H[hd] = r; }
+        f = hd; j--; t += 1;
+      }
+      const g = { F: lx + vd * 5.5 * u, B: lx - vd * 5.5 * u }, bt = o.beat || 0.33;
+      if (hop) { const ft = 0.24 / bt; key(T.b, t, t + 0.3, lx, fz(j - 1) - 3); t += 0.3; ['F', 'B'].forEach((k) => { key(T['f' + k], t, t + ft, g[k], z0, { e: EZ.fall }); key(T['h' + k], t + 0.05, t + ft * 1.2, lx + sd(k) * 24 * u, z0 + rest + 14 * u, { ax: sd(k) * 2 }); }); key(T.b, t, t + ft, lx, z0, { e: EZ.fall }); this._cb = t + ft * 0.6; end = t + ft; }
+      else { ['F', 'B'].forEach((k, i) => { const m = i ? f === 'F' ? 'B' : 'F' : f; key(T['f' + m], t, t + 0.45, g[m], z0, { ax: sd(m) * 2 }); key(T.b, t + 0.15, t + 0.65, lx, i ? z0 : z0 + 2, { e: EZ.drop }); t += 0.75; }); ['F', 'B'].forEach((k) => key(T['h' + k], t - 0.2, t + 0.35, lx + sd(k) * 19 * u, z0 + rest)); this._cb = t - 0.1; end = t + 0.35; }
+      this._hopL = hop;
+    }
+    this.afterClimb = this.state === 'climb' ? 'idle' : this.state; this.target = null; this.cb = null; this.v = 0; this.a = 0; this.gait = false; this.em = null; this.fid = null; this.jmp = null; this.z = 0;
+    this.climb = { to, cb, up, lad: o.lad || '', beat: o.beat || 0.33, t: 0, end, T, q: 0, tilt: 0, back: this._cb, side: e }; this.backT = 1; this.state = 'climb'; this.st = 0; this.cls();
+  }
+  _climbStep(h) {
+    const c = this.climb, o = this.o1, T = c.T; let bt = c.beat; if (this.haste) bt = Math.min(bt, 0.19);
+    c.t += h / bt; const t = Math.min(c.t, c.end); c.q = t / c.end; if (t > c.back) this.backT = 0;
+    at(T.b, t, o); this.x = o.x - this.base / 2; this.floor = o.z; at(T.tl, t, o); c.tilt = o.x;
+    c.hF = at(T.hF, t, c.hF || {}); c.hB = at(T.hB, t, c.hB || {}); c.fF = at(T.fF, t, c.fF || {}); c.fB = at(T.fB, t, c.fB || {});
+    if (c.t >= c.end) {
+      this.floor = c.to; this.climb = null; this.backT = 0; [[this.F, c.fF], [this.B, c.fB]].forEach(([f, p]) => Object.assign(f, { x: p.x, z: 0, p: 0, down: true, k: 0.4, sw: null, pose: false }));
+      this.state = 'idle'; this.st = 0; const s = this.afterClimb || 'idle'; if (!c.up && this._hopL) { this.imp.v += 330; this.hd.v += 120; this.ant.v += 200; this.sk.v += 90; this.puffs(4); this.hold = 0.12; } else this.imp.v += 60;
+      this.setState(s); c.cb && c.cb();
+    }
+  }
+
+  /* ---------- обличчя: погляд, кліпання ---------- */
+  faceStep(dt) {
+    const now = performance.now();
     const want = this.flashT > now ? this.flashF : (this.state === 'idle' ? this.mood : (FACE_OF[this.state] || 'normal'));
     if (want !== this.faceName && this.faceEl) { this.faceName = want; this.faceEl.innerHTML = faceSVG(want, this.Y, this.pal.eye, !!this.pal.lash); this.lookEl = this.faceEl.querySelector('.look'); }
-    /* погляд */
-    if (this.look && this.look.t > now) { this.tlx = clamp((this.look.x - (this.x + this.base / 2)) / 40, -1, 1) * 2.4 * this.dir; this.tly = this.look.y; }
-    else if (this.moving) { this.tlx = 1.6; this.tly = 0; }
-    else { this.sacc -= dt; if (this.sacc <= 0) { this.sacc = 1.5 + Math.random() * 3.5; this.tlx = (Math.random() - 0.5) * 3.2; this.tly = (Math.random() - 0.5) * 2; } }
-    this.lx += (this.tlx - this.lx) * Math.min(1, dt * 10); this.ly += (this.tly - this.ly) * Math.min(1, dt * 10);
-    if (this.lookEl) this.lookEl.setAttribute('transform', `translate(${this.lx.toFixed(2)} ${this.ly.toFixed(2)})`);
-    /* позиція */
-    this.el.style.transform = `translate(${this.x.toFixed(1)}px,${(-(this.floor + this.lift)).toFixed(1)}px)`;
-    this.el.style.clipPath = this.lift < 0 ? `inset(-300px -300px ${(-this.lift + 1).toFixed(1)}px -300px)` : '';
-    this.flip.style.transform = `scale(${this.dir * this.s},${this.s})`;
-    const bw = this.bub.offsetWidth || 120;
-    this.bub.style.left = Math.max(4, Math.min(this.W - bw - 4, this.x + this.base / 2 - bw / 2)) + 'px';
-    this.bub.style.bottom = (this.floor + Math.max(0, this.lift) + this.h * this.s + 6) + 'px';
+    const turn = this.wd * this.vd;
+    if (this.look && this.look.t > now) { this.tlx = clamp((this.look.x - this.cx) / 40, -1, 1) * 2.6 * this.vd; this.tly = this.look.y; }
+    else if (turn < 0) { this.tlx = -2.8; this.tly = 0; }
+    else if (Math.abs(this.v) > 6 || this.prep > 0) { this.tlx = 1.8; this.tly = this.state === 'tired' ? 1 : 0; }
+    else if (this.fid && this.fid.k === 'look') { this.tlx = 2.6 * this.vd * Math.sin(this.fid.t * 2.6 + 0.55); this.tly = -0.4; }
+    else { this.sacc -= dt; if (this.sacc <= 0) { this.sacc = 0.7 + Math.random() * 3; this.tlx = (Math.random() - 0.5) * 3.4; this.tly = (Math.random() - 0.5) * 2; } }
+    if (Math.abs(this.tlx - this.lx) > 3 && this.blk > 0.2 && Math.random() < 0.3) this.blk = 0.02;
+    const k = 1 - Math.exp(-dt * 16); this.lx += (this.tlx - this.lx) * k; this.ly += (this.tly - this.ly) * k;
+    /* кліпання: нерівномірно, часом двічі поспіль */
+    if (this.blkOn > 0) { this.blkOn -= dt; if (this.blkOn <= 0) { this.faceEl.classList.remove('blk'); this.blk = this.blk2 ? 0.13 : (this.state === 'tired' ? 1 : 1.4) + Math.random() * Math.random() * 6; this.blk2 = false; } }
+    else { this.blk -= dt; if (this.blk <= 0) { this.blkOn = this.state === 'tired' ? 0.26 : 0.1; if (this.blkOn < 0.2 && !this.wasD) this.blk2 = this.wasD = Math.random() < 0.24; else this.wasD = false; this.faceEl.classList.add('blk'); } }
   }
-  hand(H) {
-    const u = this.base * this.s / 100, cx = this.x + this.base / 2;
-    return [cx + this.dir * 52 * u, H - this.floor - this.lift - (140 - (53 - this.d)) * u];
+
+  /* ---------- малювання: міняємо лише те, що змінилось ---------- */
+  set(el, k, v) { if (!el) return; const a = this._a, id = k + (el._i || (el._i = ++Buddy.i)); if (a[id] !== v) { a[id] = v; el.setAttribute(k, v); } }
+  render() {
+    const n = this.n, u = this.u, d = this.d, vd = this.vd, c = this.climb, f1 = (v) => v.toFixed(1), f2 = (v) => v.toFixed(2);
+    const cx = this.cx, drop = c ? 0 : clamp(this.drop + this.imp.x, -40, 60), hx = this.hx.x, tl = this.tilt.x, PY = 96 - d, im = clamp(this.imp.x, -2, 14);
+    const sy = 1 + this.sq - im * 0.013, bw = 1 - 0.3 * Math.sin(Math.PI * this.back), sx = (1 - this.sq * 0.7 + im * 0.012) * bw, ct = Math.cos(tl * D2R), st = Math.sin(tl * D2R);
+    const B = (x, y) => { const ax = (x - 50) * sx, ay = (y - PY) * sy; return [50 + hx + ax * ct - ay * st, PY + drop + ax * st + ay * ct]; };
+    this.set(n.up, 'transform', `translate(${f2(50 + hx)} ${f2(PY + drop)}) rotate(${f2(tl)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-50 ${-PY})`);
+    const lying = this.lk > 0.02, hd = clamp(this.hd.x, -26, 26) * (lying ? 0.3 : 1), hdy = clamp(this.hb.x - drop, -2.2, 2.2) * 0.8, yaw = this.hz * vd, ny = 50 - d;
+    this.set(n.head, 'transform', `translate(${f2(yaw * 0.7)} ${f2(c && c.up ? -1 : hdy)}) rotate(${f2(hd)} 50 ${ny})`);
+    this.set(n.scr, 'transform', `translate(${f2(yaw * 3.6)} 0)`); this.set(n.chest, 'transform', `translate(${f2(this.by * vd * 3)} 0)`);
+    this.set(n.e1, 'transform', `translate(${f2(yaw * 2)} 0)`); this.set(n.e2, 'transform', `translate(${f2(yaw * 2)} 0)`);
+    this.set(n.ant, 'transform', `rotate(${f1(clamp(this.ant.x, -38, 38))} 50 ${18 - d})`);
+    if (n.skirt) { const k = clamp(this.sk.x, -8, 8), fl = clamp(Math.abs(this.sk.v) * 0.02 + im * 0.25, 0, 3.5); this.set(n.skirt, 'd', `M30 ${85 - d}h40l${f1(8 + k + fl)} ${f1(16 - fl * 0.4)}Q${f1(50 + k * 0.7)} ${f1(103 - d)} ${f1(22 + k - fl)} ${f1(101 - d - fl * 0.4)}z`); }
+    if (n.tail && this.wear.has('scarf')) this.set(n.tail, 'transform', `rotate(${f1(clamp(this.ant.x * 0.6 + this.v * vd * 0.35, -20, 45))} 56 ${51 - d})`);
+    /* руки */
+    const rt = this.z / u;
+    for (const [k, S0, sd] of [['F', 68.5, 1], ['B', 31.5, -1]]) {
+      const S = B(S0, 63.5 - d); let a, e, kk = 1; const H = this.g['h' + k];
+      if (c && c.hF) { const p = c['h' + k], tx = 50 + vd * (p.x - cx) / u - S[0], ty = 128 - (p.z - this.floor) / u - S[1], o = this._ikA(tx, ty, sd, this.o1); a = o.a; e = o.e; kk = Math.min(1.6, o.k); this['a' + k].x = a; this['e' + k].x = e; this['a' + k].v = this['e' + k].v = 0; }
+      else { a = this['a' + k].x + tl * 0.35; e = this['e' + k].x; }
+      const a1 = a * D2R, a2 = (a + e) * D2R, ex = S[0] - Math.sin(a1) * 12 * kk, ey = S[1] + Math.cos(a1) * 12 * kk, dx = -Math.sin(a2), dy = Math.cos(a2), wx = ex + dx * (12.5 * kk - 7.5), wy = ey + dy * (12.5 * kk - 7.5);
+      H.x = wx + dx * 7.5; H.y = wy + dy * 7.5; H.a = this.hr != null && k === 'F' && !c ? this.hr : a + e;
+      this.set(k === 'F' ? n.af : n.ab, 'd', `M${f1(S[0])} ${f1(S[1])}L${f1(ex)} ${f1(ey)}L${f1(wx)} ${f1(wy)}`);
+      this.set(k === 'F' ? n.hf : n.hb, 'transform', `translate(${f1(H.x - S0)} ${f1(H.y - 88 + d)}) rotate(${f1(H.a)} ${S0} ${88 - d})`);
+    }
+    /* ноги */
+    for (const [k, sd] of [['F', 1], ['B', -1]]) {
+      const f = this[k], sp = c ? 6 : this.sep(), hp = B(50 + sd * sp, 88 - d); let fx, fy, p = 0, to = sd > 0 ? -6.5 : mix(-8.5, -6.5, 0), tw = f.to;
+      if (c && c.fF) { const q = c['f' + k]; fx = 50 + vd * (q.x - cx) / u; fy = 128 - (q.z - this.floor) / u; tw = 0; p = q.mv ? 12 : 0; }
+      else { fx = 50 + vd * (f.x - cx) / u; fy = 128 - f.z / u; p = f.p; }
+      const x0 = to + tw * (sd > 0 ? 0.6 : 1), px = p > 0 ? x0 + 12 : x0 + 3, pr = p * D2R, ax = fx + px - px * Math.cos(pr) + 7 * Math.sin(pr), ay = fy - px * Math.sin(pr) - 7 * Math.cos(pr);
+      f.ro = p > 0 ? px - 11.5 : px + 3.5;
+      let vx = ax - hp[0], vy = ay - hp[1], D = Math.hypot(vx, vy) || 1; const l = this.L / 2, hh = Math.sqrt(Math.max(0, l * l - D * D / 4)), kb = c ? sd * 0.8 : sd > 0 ? 1 : this.kf;
+      const kx = (hp[0] + ax) / 2 + vy / D * hh * kb, ky = (hp[1] + ay) / 2 - vx / D * hh * kb;
+      this.set(k === 'F' ? n.lf : n.lb, 'd', `M${f1(hp[0])} ${f1(hp[1])}L${f1(kx)} ${f1(ky)}L${f1(ax)} ${f1(ay)}`);
+      this.set(k === 'F' ? n.ff : n.fb, 'transform', `translate(${f2(fx + x0)} ${f2(fy - 128)}) rotate(${f1(p)} ${f1(px - x0)} 128)`);
+    }
+    /* увесь робот: стрибок, сальто, лежання, тремтіння */
+    const kl = sm(this.lk), sh = this.shake || 0, jx = sh ? Math.sin(this.t * 90) * sh : 0, jy = sh ? Math.sin(this.t * 71) * sh * 0.5 : 0, lx = 62 + d / 2;
+    let tr = ''; if (rt || jx || jy) tr += `translate(${f2(jx)} ${f2(jy - rt)})`; if (this.spin) tr += `rotate(${f1(this.spin)} 50 ${76 - d})`;
+    if (kl) tr += `translate(${f2(lx * kl)} ${f2(-24 * kl - 26 * Math.sin(Math.PI * kl))}) rotate(${f1(-90 * kl)} 50 128)`;
+    this.set(n.all, 'transform', tr || 'translate(0 0)');
+    const sc = c || kl > 0.3 || this.state === 'shelter' || this.state === 'bike' ? 0 : 1 - Math.min(0.55, rt * 0.018); this.set(n.shd, 'transform', `translate(${f1(50 + hx * 0.5)} 129) scale(${sc.toFixed(2)}) translate(-50 -129)`);
+    this.set(this.faceEl, 'transform', vd < 0 && (this.faceName === 'bsod' || this.faceName.startsWith('info:')) ? 'translate(100 0) scale(-1 1)' : 'translate(0 0)');
+    if (this.lookEl) this.set(this.lookEl, 'transform', `translate(${f2(this.lx)} ${f2(this.ly)})`);
+    const gy = this.floor + this.liftV - 12 * u, tr0 = `translate(${f2(this.x)}px,${f2(-gy)}px)`; if (tr0 !== this._tr) { this._tr = tr0; this.el.style.transform = tr0; }
+    const fl = `scale(${(vd * this.s).toFixed(3)},${this.s.toFixed(3)})`; if (fl !== this._fl) { this._fl = fl; this.flip.style.transform = fl; }
+    if (this.bub.classList.contains('show')) { const bx = clamp(cx - this.bw / 2, 4, Math.max(4, this.W - this.bw - 4)), by = this.floor + this.liftV + this.z + (126 + d) * u * (kl ? 0.35 : 1) + 7, bs = `translate(${f1(bx)}px,${f1(-by)}px)`; if (bs !== this._bs) { this._bs = bs; this.bub.style.transform = bs; } }
+    this.moving = Math.abs(this.v) > 6;
   }
+  get torchy() { return this.state === 'torch' || (!!this.climb && this.afterClimb === 'torch'); }
+  /* кінчик ліхтарика і куди він світить (для темряви) */
+  hand(H) { const u = this.u, p = this.g.hF, a = p.a * D2R, vx = -Math.sin(a) * this.vd, vy = Math.cos(a); return [this.cx + (this.vd * (p.x - 50) * u) + vx * 11 * u, H - this.floor - this.liftV - this.z - (128 - p.y) * u + vy * 11 * u, Math.atan2(vy, vx)]; }
   destroy() { clearTimeout(this.bt); this.el.remove(); this.bub.remove(); }
 }
+Buddy.i = 0;
 
 /* ---------- стилі картки ---------- */
 const CARD_CSS = `
@@ -503,7 +876,7 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .zzb{position:absolute;left:31%;top:84px;font:700 11px sans-serif;color:#9fb8e8;display:none;z-index:6;pointer-events:none}
 .sleeping .zzb{display:block}
 .zzb i{display:inline-block;font-style:normal;animation:rise 2s infinite}.zzb i:nth-child(2){animation-delay:.7s;font-size:13px}.zzb i:nth-child(3){animation-delay:1.4s;font-size:15px}
-.easel{position:absolute;left:45%;top:198px;width:20px;height:34px;z-index:2;cursor:pointer}
+.easel{position:absolute;left:43%;top:198px;width:20px;height:34px;z-index:2;cursor:pointer}
 .easel::before{content:"";position:absolute;left:3px;bottom:0;width:14px;height:34px;background:linear-gradient(#8a5a3c,#8a5a3c) 2px 0/2px 100% no-repeat,linear-gradient(#8a5a3c,#8a5a3c) 10px 0/2px 100% no-repeat}
 .easel i{position:absolute;left:0;top:2px;width:20px;height:16px;background:#fff;border:2px solid #8a5a3c;box-sizing:border-box}
 .easel i::after{content:"";position:absolute;inset:2px;background:radial-gradient(circle at 30% 40%,#ffd84d 0 3px,transparent 3.5px),linear-gradient(transparent 60%,#7fd19a 60%);opacity:.9}
@@ -515,8 +888,9 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .sleeping .nl{opacity:1;box-shadow:0 0 22px 10px rgba(255,220,140,.35)}
 .blanket{position:absolute;top:108px;height:13px;border-radius:7px 7px 3px 3px;background:repeating-linear-gradient(45deg,#5b7bd5 0 7px,#6c8be0 7px 14px);z-index:4;display:none}
 .blanket.on{display:block}
-.ladu{position:absolute;left:55%;width:5%;top:122px;height:110px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;background:repeating-linear-gradient(180deg,transparent 0 11px,#8a5a3c 11px 14px)}
-.ladd{position:absolute;left:30.5%;width:5%;top:236px;height:104px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;background:repeating-linear-gradient(180deg,transparent 0 11px,#8a5a3c 11px 14px)}
+.ladu{position:absolute;left:calc(58.5% - 15px);width:30px;top:125px;height:107px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;box-sizing:border-box;background:linear-gradient(0deg,transparent 3px,#8a5a3c 3px 5.6px,transparent 5.6px) 0 calc(100% - 4.5px)/100% 9px repeat-y}
+.ladd{position:absolute;left:calc(33% - 15px);width:30px;top:234px;height:106px;z-index:2;border-left:3px solid #8a5a3c;border-right:3px solid #8a5a3c;box-sizing:border-box;background:linear-gradient(0deg,transparent 3px,#8a5a3c 3px 5.6px,transparent 5.6px) 0 calc(100% - 4.5px)/100% 9px repeat-y}
+.hole{position:absolute;left:calc(58.5% - 18px);width:36px;top:124px;height:8px;background:#3a2a1c;z-index:1}
 .gf{position:absolute;left:11%;right:11%;top:132px;height:100px;border-left:8px solid #c96f4a;border-right:8px solid #c96f4a;background:repeating-linear-gradient(90deg,#f6ead3 0 14px,#f0e0c3 14px 28px);transition:filter 1s}
 .gf::before,.gf::after{content:"";position:absolute;top:0;bottom:0;width:8px;background:repeating-linear-gradient(180deg,transparent 0 10px,#a5553a 10px 11px)}
 .gf::before{left:-8px}.gf::after{right:-8px}
@@ -525,15 +899,15 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .al-red .gf{filter:brightness(.85) saturate(.8)}
 .slab{position:absolute;left:11%;right:11%;top:232px;height:8px;background:#a0703f;z-index:1}
 .found{position:absolute;left:11%;right:11%;top:240px;height:12px;background:#9a958c}
-.hatch{position:absolute;left:29.5%;width:7%;top:232px;height:8px;background:#6b4429;border:1px solid #4a2f1c;z-index:2;box-sizing:border-box}
-.hatch.open{background:#111}
+.hatch{position:absolute;left:calc(33% - 18px);width:36px;top:232px;height:8px;background:#6b4429;border:1px solid #4a2f1c;z-index:3;box-sizing:border-box}
+.hatch.open{background:#111;z-index:1}
 .hatch.open::after{content:"";position:absolute;left:-4px;bottom:6px;width:4px;height:22px;background:#6b4429;border-radius:2px}
 .bas{position:absolute;left:22%;right:22%;top:248px;height:96px;background:#b9b4aa;border:4px solid #8d877c;box-sizing:border-box;transition:filter 1s;filter:brightness(.6)}
 .bas.lit{filter:none}
 .bas .bl{position:absolute;left:58%;top:0;width:2px;height:10px;background:#555}
 .bas .bb{position:absolute;left:calc(58% - 5px);top:10px;width:12px;height:12px;border-radius:50%;background:#ffd84d}
 .bas.lit .bb{box-shadow:0 0 40px 18px rgba(255,220,120,.4)}
-.bas .bench{position:absolute;left:63%;width:21%;bottom:12px;height:5px;background:#8a5a3c}
+.bas .bench{position:absolute;left:61%;width:25%;bottom:12px;height:5px;background:#8a5a3c}
 .bas .bench::before,.bas .bench::after{content:"";position:absolute;top:5px;width:4px;height:12px;background:#8a5a3c}
 .bas .bench::before{left:3px}.bas .bench::after{right:3px}
 .bas .shelf{position:absolute;left:2%;width:12%;top:26px;height:3px;background:#8a5a3c}
@@ -610,7 +984,7 @@ ha-card{position:relative;overflow:hidden;padding:0}
 .tv.on+.tvg{display:block}
 .tvg{position:absolute;left:24%;top:150px;width:22%;height:82px;background:radial-gradient(ellipse at 40% 25%,rgba(150,220,255,.28),transparent 70%);display:none;pointer-events:none;z-index:1}
 .clock{position:absolute;left:31%;top:137px;width:20px;height:20px;z-index:2;cursor:pointer}
-.win{position:absolute;left:40%;top:146px;width:13%;max-width:80px;height:40px;border:4px solid #fff;border-radius:3px;box-shadow:0 0 0 2px #8a5a3c;background:linear-gradient(#6fbcf7,#cfeaff);overflow:hidden;transition:background 2s;z-index:1;cursor:pointer;box-sizing:content-box}
+.win{position:absolute;left:38.4%;top:146px;width:13%;max-width:80px;height:40px;border:4px solid #fff;border-radius:3px;box-shadow:0 0 0 2px #8a5a3c;background:linear-gradient(#6fbcf7,#cfeaff);overflow:hidden;transition:background 2s;z-index:1;cursor:pointer;box-sizing:content-box}
 .win::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#fff}
 .twi .win{background:linear-gradient(#3b4f8f,#ffcf9a)}
 .night .win{background:linear-gradient(#0a1430,#1d2c52)}
@@ -627,7 +1001,7 @@ ha-card{position:relative;overflow:hidden;padding:0}
 @keyframes fanS{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
 .fan s{position:absolute;left:16px;top:18px;width:12px;height:12px;border-radius:50%;background:#fff6c8;opacity:.25;transition:opacity .6s}
 .lamp .fan s{opacity:1;box-shadow:0 0 60px 30px rgba(255,220,120,.35)}
-.plant{position:absolute;left:52%;top:190px;width:20px;height:42px;z-index:2;cursor:pointer}
+.plant{position:absolute;left:49%;top:190px;width:20px;height:42px;z-index:2;cursor:pointer}
 .plant .pot{position:absolute;bottom:0;left:3px;width:14px;height:11px;background:#b5562f;border-radius:1px 1px 4px 4px}
 .plant svg{position:absolute;bottom:10px;left:0;width:20px;height:31px;transform-origin:50% 100%;transform:scale(var(--grow,.6));transition:transform 3s}
 .plant.wig svg{animation:wig .5s ease-in-out 4}
@@ -727,7 +1101,6 @@ const ROOF_SVG = (u) => `<svg class="roof" viewBox="0 0 100 132" preserveAspectR
 <polygon class="snowcap" points="0,124 50,16 100,124 97,124 50,21 3,124" fill="#fff"/>
 <rect class="snowcap" x="66.5" y="25" width="9.5" height="3" fill="#fff"/>
 <rect x="8" y="124" width="84" height="8" fill="#a0703f"/>
-<rect x="55.4" y="124" width="5.6" height="8" fill="#3a2a1c"/>
 </svg>`;
 const TREE_SVG = `<svg viewBox="0 0 78 108"><rect x="32" y="56" width="8" height="52" fill="#6b4429"/><g class="crown"><g class="wb" stroke="#6b4429" stroke-width="3" fill="none" stroke-linecap="round"><path d="M36 60L20 34M36 56L52 30M36 50V18M26 42L14 40M46 40L60 36"/><path d="M14 33h8M47 29h8M33 17h7" stroke="#fff" stroke-width="3"/></g><circle class="cr" cx="36" cy="36" r="26" fill="#3f8f4a"/><circle class="cr2" cx="18" cy="50" r="15" fill="#357a3f"/><circle class="cr2" cx="56" cy="48" r="16" fill="#357a3f"/><g class="bl" fill="#ffc6dc"><circle cx="24" cy="30" r="3"/><circle cx="44" cy="22" r="3"/><circle cx="50" cy="44" r="3"/><circle cx="16" cy="48" r="3"/><circle cx="34" cy="46" r="3"/></g><g class="ap" fill="#e2483d"><circle cx="26" cy="34" r="3"/><circle cx="46" cy="28" r="3"/><circle cx="40" cy="48" r="3"/><circle cx="56" cy="52" r="3"/></g></g></svg>`;
 const XTREE_SVG = `<svg viewBox="0 0 34 60"><rect x="15" y="50" width="4" height="10" fill="#6b4429"/><polygon points="17,6 30,26 4,26" fill="#2e8b57"/><polygon points="17,16 33,40 1,40" fill="#2e8b57"/><polygon points="17,28 34,52 0,52" fill="#277a4c"/><path d="M17 0l1.8 4h4l-3.2 2.4 1.2 4-3.8-2.6-3.8 2.6 1.2-4L11.2 4h4z" fill="#ffd84d"/><circle class="lt" cx="12" cy="22" r="1.6" fill="#ff5a5a"/><circle class="lt" cx="21" cy="24" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="9" cy="36" r="1.6" fill="#ffd84d"/><circle class="lt" cx="24" cy="35" r="1.6" fill="#ff6b9d"/><circle class="lt" cx="16" cy="44" r="1.6" fill="#49d16b"/><circle class="lt" cx="6" cy="48" r="1.6" fill="#5ff3ff"/><circle class="lt" cx="27" cy="48" r="1.6" fill="#ff5a5a"/></svg>`;
@@ -893,6 +1266,7 @@ class TehnikLiveCard extends HTMLElement {
   <div class="beacon"></div>
   <button class="tsign" id="tsign" aria-label="ТЕХНіКА">Т</button>
   <div class="abed" id="abed"><div class="hb"></div><div class="lg"></div><div class="mt"></div><div class="pw"></div><div class="pw pw2"></div></div><div class="zzb"><i>z</i><i>Z</i><i>Z</i></div>
+  <div class="hole"></div>
   <div class="nl"></div>
   <div class="ladu" id="ladu"></div>
   <div class="win" data-o="win" id="win"><i></i></div>
@@ -936,8 +1310,8 @@ class TehnikLiveCard extends HTMLElement {
    <div class="hint">Новорічний настрій «Авто» — з 15 грудня по 14 січня. У будиночку зріст обмежений висотою кімнат.</div>
   </div></details>
   <details class="acc"><summary>🧪 Перевірка реакцій</summary><div class="ab">
-   <div class="row" id="tests"><button class="btn sm" data-x="film">🎥 Режим зйомки</button><button class="btn sm" data-x="shock">⚡ Удар</button><button class="btn sm" data-x="out">🔦 Відключення</button><button class="btn sm" data-x="warn">⏰ Скоро відключення</button><button class="btn sm" data-x="alarm">🛡 Тривога</button><button class="btn sm" data-x="wx">🌦 Погода</button><button class="btn sm" data-x="dance">🔋 Танець</button><button class="btn sm" data-x="sleep">😴 Сон</button><button class="btn sm" data-x="guest">👋 Гість</button><button class="btn sm" data-x="xmas">🎄 Новий рік</button><button class="btn sm" data-x="scene">🎬 Сценка</button></div>
-   <div class="hint">Сенсори не змінюються. «Режим зйомки» — усі реакції підряд ~2 хв без рядка стану, зупинити шестернею.</div>
+   <div class="row" id="tests"><button class="btn sm" data-x="film">🎥 Режим зйомки</button><button class="btn sm" data-x="move">🦿 Механіка</button><button class="btn sm" data-x="shock">⚡ Удар</button><button class="btn sm" data-x="out">🔦 Відключення</button><button class="btn sm" data-x="warn">⏰ Скоро відключення</button><button class="btn sm" data-x="alarm">🛡 Тривога</button><button class="btn sm" data-x="wx">🌦 Погода</button><button class="btn sm" data-x="dance">🔋 Танець</button><button class="btn sm" data-x="sleep">😴 Сон</button><button class="btn sm" data-x="guest">👋 Гість</button><button class="btn sm" data-x="xmas">🎄 Новий рік</button><button class="btn sm" data-x="scene">🎬 Сценка</button></div>
+   <div class="hint">Сенсори не змінюються. «Режим зйомки» — усі реакції підряд ~2 хв без рядка стану; «Механіка» — хода, біг, стрибки й драбина за пів хвилини, зупинити шестернею.</div>
   </div></details>
   <details class="acc"><summary>💛 ТЕХНіКА</summary><div class="ab">
    <div class="row"><a class="lnk" href="${YT}" target="_blank" rel="noopener">▶ YouTube</a><a class="lnk mono" href="${MONO}" target="_blank" rel="noopener">💛 Підтримати</a></div>
@@ -972,7 +1346,7 @@ class TehnikLiveCard extends HTMLElement {
       if (e.target.closest && e.target.closest('button')) return;
       const r = this.$('scene').getBoundingClientRect(), tx = e.clientX - r.left, ty = e.clientY - r.top;
       b.lookAt(tx, 2500, clamp((ty - (r.height - b.floor - b.h * b.s)) / 30, -1.5, 1.5));
-      if (ty > 132 && ty < 240 && b.level === 1 && !b.climb && ['idle', 'torch', 'tired'].includes(b.state) && this._lock < Date.now()) { b.pause = 5; b.goTo(tx - b.base / 2, null, 80); }
+      if (ty > 132 && ty < 240 && b.level === 1 && !b.climb && ['idle', 'torch', 'tired'].includes(b.state) && this._lock < Date.now()) { b.pause = 5; b.goTo(tx - b.base / 2, null, 66); }
     });
   }
 
@@ -1006,7 +1380,7 @@ class TehnikLiveCard extends HTMLElement {
       const sr = host.attachShadow({ mode: 'open' });
       sr.innerHTML = `<style>${BUDDY_CSS}.stage{position:relative;width:100%;height:100%}.buddy{pointer-events:auto}</style><div class="stage"></div>`;
       document.body.appendChild(host); this._roamHost = host; window.__tehnikLive = this;
-      world = sr.querySelector('.stage'); opts = { base: 78, floor: 6 }; this._home = false;
+      world = sr.querySelector('.stage'); opts = { base: 78, floor: 2 }; this._home = false;
     } else {
       world = this.$('scene'); opts = { base: 48, floor: FLOOR[1], maxH: 76 }; this._home = true;
     }
@@ -1023,6 +1397,10 @@ class TehnikLiveCard extends HTMLElement {
       p.el.addEventListener('click', (e) => { e.stopPropagation(); this._pibTap(); });
       this._pib = p;
     }
+    if (this._home) {
+      const obst = (q) => { if (q.level !== 1) return null; const o = [], v = this._vac, G = this._geo; if (this.S.pylko && v.x >= 0) o.push([v.x, v.x + 22, 10, v.mv || 0, 'vac']); if (this.$('hatch').classList.contains('open')) o.push([G.h0, G.h1, 12, 0, 'hatch']); return o; };
+      [b, this._pib].forEach((q) => { if (!q) return; q.obst = obst; q.onHop = (k) => { if (k === 'vac' && this._cur !== 'shelter' && Math.random() < 0.5 && this.S.talk) q.say(rnd(q.pibK ? ['Оп! Пилько, бережись 💜', 'Скік-скік!'] : ['Гоп! Вибач, Пилько 😄', 'Перестрибую робопилосос!', 'Гоп-ля!']), 1800); }; });
+    }
     this._syncSheet(); this._layout(); this._status();
   }
   _killRoam() {
@@ -1031,12 +1409,13 @@ class TehnikLiveCard extends HTMLElement {
   }
   /* геометрія: діапазони поверхів і дроти енергії */
   _layout() {
-    const sc = this.$('scene'); if (!sc) return; const W = sc.clientWidth || 360, b = this._bip;
+    const sc = this.$('scene'); if (!sc) return; const W = sc.clientWidth || 360, b = this._bip; this._W = W;
+    { const a = this.$('abed'), ht = this.$('hatch'); this._geo = { dock: this.$('dock').offsetLeft, abed: a.offsetLeft + a.offsetWidth * 0.5, h0: ht.offsetLeft, h1: ht.offsetLeft + ht.offsetWidth }; }
     if (b) {
       const B = b.base;
       if (this._home) {
-        const bx = this._bedX(b) - 10, lx = Math.max(this._ladX('up'), this._bedX(this._pib || b) + 10);
-        this._ranges = { 0: [W * 0.235, W * 0.765 - B], 1: [W * 0.11 + 10, W * 0.89 - 10 - B], 2: [Math.min(bx, lx) - 14, Math.max(bx, lx) + 14] };
+        const bx = this._bedX(b), lx = Math.max(this._lad('up').c - HOLE - B / 2 + 1, this._bedX(this._pib || b) + 4);
+        this._ranges = { 0: [W * 0.235, W * 0.765 - B], 1: [W * 0.11 + 10, W * 0.89 - 10 - B], 2: [Math.min(bx, lx) - 14, Math.max(bx, lx)] };
       } else this._ranges = null;
       b.range = this._ranges ? this._ranges[b.level] : null;
       if (this._pib && this._ranges) this._pib.range = this._ranges[this._pib.level];
@@ -1056,7 +1435,8 @@ class TehnikLiveCard extends HTMLElement {
     this._fl = {}; Object.keys(P).forEach((k) => { this._fl[k] = this.$('f-' + k); });
     this._flowState = '';
   }
-  _ladX(k) { const e = this.$(k === 'up' ? 'ladu' : 'ladd'), b = this._bip; return e.offsetLeft + e.offsetWidth / 2 - (b ? b.base / 2 : 24); }
+  _lad(k) { const e = this.$(k === 'up' ? 'ladu' : 'ladd'); return { c: e.offsetLeft + e.offsetWidth / 2, w: e.offsetWidth }; }
+  _ladX(k, who) { const b = who || this._bip; return this._lad(k).c - (b ? b.base / 2 : 24); }
   _spotX(name) {
     const b = this._bip, B = b ? b.base : 48, el = (i) => this.$(i), mid = (e) => e.offsetLeft + e.offsetWidth / 2 - B / 2;
     if (name === 'bed') { const e = el('abed'); return e.offsetLeft + e.offsetWidth * 0.45 - B / 2; }
@@ -1065,27 +1445,38 @@ class TehnikLiveCard extends HTMLElement {
     if (name === 'plant') return el('plant').offsetLeft - B * 0.72;
     if (name === 'table') return mid(el('table'));
     if (name === 'tv') return mid(el('tv')) + B * 1.1;
-    if (name === 'bench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.74 - B / 2; }
+    if (name === 'bench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.8 - B / 2; }
     if (name === 'workbench') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.33 - B / 2; }
     if (name === 'bike') { const s = this.$('bas'); return s.offsetLeft + s.offsetWidth * 0.55 - B / 2; }
     return b ? b.x : 0;
   }
   /* маршрут з урахуванням поверхів і драбин */
-  _go(level, x, cb, speed = 60, who) {
+  _go(level, x, cb, speed = 52, who) {
     const b = who || this._bip; if (!b) return;
     if (!this._home && b === this._bip) { b.goTo(x, cb, speed); return; }
     if (b.climb) { b.pend = [level, x, cb, speed]; return; }
-    b.pend = null;
+    b.pend = null; b.wait = null;
     if (b.level === level) { b.goTo(x, cb, speed); return; }
-    const up = level > b.level, lad = up ? (b.level === 0 ? 'down' : 'up') : (b.level === 2 ? 'up' : 'down');
-    b.goTo(this._ladX(lad), () => {
-      const nl = b.level + (up ? 1 : -1);
+    const up = level > b.level, k = up ? (b.level === 0 ? 'down' : 'up') : (b.level === 2 ? 'up' : 'down'), L = this._lad(k), nl = b.level + (up ? 1 : -1), hb = b.base / 2;
+    const goal = (nl === level ? x : this._ladX(nl === 1 && up ? 'up' : 'down', b)) + hb;
+    /* вгору — стати перед драбиною; вниз — підійти до краю отвору */
+    const side = up ? (nl === 2 ? -1 : Math.sign(goal - L.c) || 1) : (b.level === 2 ? -1 : b.cx < L.c ? -1 : 1), ex = (up ? L.c : L.c + side * HOLE) - hb, v = Math.max(speed, 48), from = b.cx < L.c ? -1 : 1;
+    const other = b === this._bip ? this._pib : this._bip;
+    const busy = () => { const c = other && other.climb; return c && c.lad === k && !(c.up === up && c.q > 0.5); };
+    const start = () => {
+      if (busy()) {
+        const aside = b.level === 2 ? -46 : b.level === 0 ? 40 : (up ? from : side) * 38;
+        b.wait = () => { if (!busy()) { b.wait = null; b.goTo(ex, start, v); } };
+        b.goTo(L.c + aside - hb, null, v); return;
+      }
+      const mood = b.state === 'tired' ? 1.7 : b.state === 'torch' ? 1.25 : 1;
       b.startClimb(FLOOR[nl], () => {
         b.level = nl; if (this._ranges) b.range = this._ranges[nl];
         const p = b.pend; b.pend = null;
         p ? this._go(p[0], p[1], p[2], p[3], b) : this._go(level, x, cb, speed, b);
-      });
-    }, Math.max(speed, 70));
+      }, { lx: L.c, lw: L.w, side, lad: k, off: HOLE, beat: clamp(18 / speed, 0.17, 0.5) * mood * (up ? 1 : 0.92) });
+    };
+    b.goTo(ex, start, v);
   }
   _toGround(cb, who) {
     const b = who || this._bip; if (!b) return;
@@ -1095,8 +1486,8 @@ class TehnikLiveCard extends HTMLElement {
   }
   _inBed(on) {
     const b = this._bip; this._bed = !!on && this._home;
-    if (b) b.lift = this._bed ? 8 : 0;
-    const bl = this.$('blanket'); if (bl) bl.classList.toggle('on', this._bed);
+    if (b) b.lift = this._bed ? 8 + 12 * b.u : 0;
+    const bl = this.$('blanket'); clearTimeout(this._blT); if (bl) { if (this._bed) this._blT = setTimeout(() => { if (this._bed) bl.classList.add('on'); }, 1000); else bl.classList.remove('on'); }
     const sc = this.$('scene'); if (sc) sc.classList.toggle('sleeping', this._bed);
   }
 
@@ -1115,13 +1506,13 @@ class TehnikLiveCard extends HTMLElement {
     const p = this._pib, pc = this._pc; if (!p) return;
     pc.cur = m; p.stop(); p.pend = null; p.setProp(''); p.lift = 0; pc.walk = 0;
     if (m === 'shelter') {
-      p.setState('alert');
-      this._go(0, this._spotX('bench') - p.base * 0.55, () => { if (pc.cur !== 'shelter') return; p.dir = 1; p.setState('shelter'); p.lift = 4; }, 115, p);
+      p.setState('alert'); p.emote('scare', 700); p.hold = 0.65;
+      this._go(0, this._spotX('bench') - 24, () => { if (pc.cur !== 'shelter') return; p.dir = 1; p.setState('shelter'); p.lift = p.seat(17); }, 115, p);
       return;
     }
     if (m === 'sleep') {
       p.setState('idle');
-      this._go(2, this._bedX(p), () => { if (pc.cur !== 'sleep') return; p.dir = -1; p.setState('lie'); p.lift = 4; this._pSay('Добраніч, Біпе 💜', 2200); }, 50, p);
+      this._go(2, this._bedX(p), () => { if (pc.cur !== 'sleep') return; p.dir = -1; p.setState('lie'); p.lift = 4 + 12 * p.u; this._pSay('Добраніч, Біпе 💜', 2200); }, 50, p);
       return;
     }
     if (m === 'torch') p.setState('torch');
@@ -1132,7 +1523,7 @@ class TehnikLiveCard extends HTMLElement {
   }
   _pibScene(name) {
     const p = this._pib, pc = this._pc; if (!p) return;
-    const tk = this._pEvent(30000); pc.cur = 'scene'; p.stop(); p.setProp(''); p.setState('idle');
+    const tk = this._pEvent(40000); pc.cur = 'scene'; p.stop(); p.setProp(''); p.setState('idle');
     const D = { paint: 8000, water: 5200, readcat: 9000, sit: 6000, window: 4500, drink: 5000, stretch: 3000, squat: 4000, wave: 2500 }[name] || 5000;
     const go = () => {
       if (pc.ev !== tk) return;
@@ -1145,11 +1536,11 @@ class TehnikLiveCard extends HTMLElement {
       this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, D);
     };
     const spot = { paint: () => this.$('easel').offsetLeft - p.base * 0.78, water: () => this._spotX('plant'), window: () => this._spotX('window'), drink: () => this._spotX('table') + 26 }[name];
-    if (spot) this._go(1, spot(), go, 55, p); else if (p.level !== 1) this._toGround(go, p); else go();
+    if (spot) this._go(1, spot(), go, 46, p); else if (p.level !== 1) this._toGround(go, p); else go();
   }
   _pibJoin(kind, ms) {
     const p = this._pib, pc = this._pc; if (!p || pc.cur === 'shelter' || pc.cur === 'sleep') return;
-    const tk = this._pEvent(ms + 15000); p.stop(); p.setProp('');
+    const tk = this._pEvent(ms + 26000); p.stop(); p.setProp('');
     if (kind === 'dance') this._go(1, this._bip.W * 0.5 - p.base / 2, () => { if (pc.ev !== tk) return; p.setState('dance'); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }, 85, p);
     if (kind === 'wave') { p.setState('wave'); p.jump(); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }
     if (kind === 'tea') this._go(1, this._spotX('table') + 28, () => { if (pc.ev !== tk) return; p.dir = -1; p.setState('drink'); p.setProp('cup'); this._pSay('А мені чай з малиною 🍵', 2600); this._pTm(tk, () => { p.setState('idle'); this._pEnd(); }, ms); }, 60, p);
@@ -1176,8 +1567,8 @@ class TehnikLiveCard extends HTMLElement {
       pc.meetT = (pc.meetT == null ? 20 : pc.meetT) - dt;
       if (pc.meetT <= 0) { pc.meetT = 40 + Math.random() * 40; p.dir = b.x > p.x ? 1 : -1; b.dir = -p.dir; p.lookAt(b.x + 24, 2500); b.lookAt(p.x + 24, 2500); this._say(rnd(['Піб, привіт! 👋', 'Піб, ходімо пограємо?', 'Піб, ти моя найкраща подруга 💙']), 2400); this._pibJoin('wave', 2200); p.flash('love', 2200); }
     }
-    const sp = { torch: 36, tired: 24 }[p.state] || 46;
-    const wander = p.level === 1 && !p.climb && ((pc.lock < now && ['idle', 'torch', 'tired'].includes(p.state)) || pc.walk > 0);
+    const sp = { torch: 28, tired: 20 }[p.state] || 40;
+    const wander = p.level === 1 && !p.climb && !p.wait && ((pc.lock < now && ['idle', 'torch', 'tired'].includes(p.state)) || pc.walk > 0);
     p.update(dt, wander, pc.walk || sp);
   }
 
@@ -1538,8 +1929,8 @@ class TehnikLiveCard extends HTMLElement {
     this._cur = m; b.stop(); b.pend = null; this._inBed(false); this._goingBed = false; b.setProp(''); this._walkScene = 0;
     if (this._sheltered && m !== 'shelter') { this._sheltered = false; this.$('shl').classList.remove('on'); b.flash('happy', 2500); this._say(L.clear, 3200); }
     if (m === 'shelter') {
-      b.setState('alert'); this._say(L.alarm, 3000);
-      if (this._home) this._go(0, this._spotX('bench'), () => { if (this._cur !== 'shelter') return; b.dir = 1; b.setState('shelter'); b.lift = 4; this._sheltered = true; this.$('shl').classList.add('on'); this._status(); }, 120);
+      b.setState('alert'); b.emote('scare', 700); b.hold = 0.5; this._say(L.alarm, 3000);
+      if (this._home) this._go(0, this._spotX('bench'), () => { if (this._cur !== 'shelter') return; b.dir = 1; b.setState('shelter'); b.lift = b.seat(17); this._sheltered = true; this.$('shl').classList.add('on'); this._status(); }, 120);
       return this._status();
     }
     if (m === 'sleep') {
@@ -1565,18 +1956,18 @@ class TehnikLiveCard extends HTMLElement {
   _trigger(ev) {
     const b = this._bip; if (!b || this._cur === 'shelter' || this._sheltered) return; const now = Date.now();
     if (ev === 'shock') {
-      if (this._shockCd > now) return; this._shockCd = now + 60000; const tk = this._event(16000); b.stop(); b.setProp(''); b.setState('idle');
+      if (this._shockCd > now) return; this._shockCd = now + 60000; const tk = this._event(28000); b.stop(); b.setProp(''); b.setState('idle');
       const act = () => {
         if (this._ev !== tk) return;
         b.setState('shock'); this._say(L.shock, 2000);
         if (this._pib && this._pc.cur !== 'shelter') { this._pib.lookAt(b.x + 24, 3000); this._pib.flash('wow', 2500); this._tm(() => this._pSay('Біпе, ти цілий?! 😱', 2400), 1200); } const p = this.$('inv'); if (this._home) p.classList.add('zap');
         this._tm(() => p.classList.remove('zap'), 2100);
         this._tmE(tk, () => { b.setState('dizzy'); b.flash('dizzy', 1400); this._say(L.dizzy, 2800); }, 2000);
-        this._tmE(tk, () => { b.flash('happy', 1500); b.setState('idle'); this._end(); }, 5000);
+        this._tmE(tk, () => { b.setState('idle'); b.flash('happy', 1500); this._end(); }, 5000);
       };
       this._go(1, this._spotX('inv'), act, 100);
     } else if (ev === 'dance' || ev === 'gridback') {
-      const tk = this._event(14000); b.stop(); b.setProp(''); b.setState('idle');
+      const tk = this._event(26000); b.stop(); b.setProp(''); b.setState('idle');
       if (this._pib) this._pibJoin('dance', ev === 'dance' ? 4500 : 2600);
       const act = () => { if (this._ev !== tk) return; b.setState('dance'); this._say(ev === 'dance' ? L.dance : L.off, 2600); this._tmE(tk, () => { b.setState('idle'); this._end(); }, ev === 'dance' ? 4500 : 2600); };
       this._go(1, b.W * 0.66 - b.base / 2, act, 85);
@@ -1592,14 +1983,14 @@ class TehnikLiveCard extends HTMLElement {
   _runScene(name) {
     const b = this._bip, sc = SC[name]; if (!b || !sc) return;
     if (sc.spot && !this._home) return;
-    const tk = this._event(sc.dur + 25000); this._cur = 'scene'; b.stop(); b.setProp(''); b.setState('idle');
+    const tk = this._event(sc.dur + 34000); this._cur = 'scene'; b.stop(); b.setProp(''); b.setState('idle');
     if (name === 'ball') return this._kick(tk);
     const go = () => {
       if (this._ev !== tk) return;
       if (sc.spot === 'plant') b.dir = 1;
       if (name === 'tv') { b.dir = -1; this._tvScene = true; }
       if (name === 'coffee') { b.dir = 1; if (this._pib && this._pc.cur === 'idle' && this._pc.lock < Date.now()) this._pibJoin('tea', 5500); }
-      if (name === 'solder') { b.dir = -1; this.$('scene').classList.add('solder'); }
+      if (name === 'solder') { b.dir = 1; this.$('scene').classList.add('solder'); }
       if (name === 'bike') { b.dir = 1; this.$('scene').classList.add('biking'); }
       b.setState(sc.st); b.setProp(sc.prop || '');
       if (sc.face) b.flash(sc.face, sc.dur);
@@ -1616,7 +2007,7 @@ class TehnikLiveCard extends HTMLElement {
       this._tmE(tk, () => { b.setState('idle'); this._end(); this._status(); }, sc.dur);
     };
     const spot = sc.spot === 'panel' ? 'inv' : sc.spot;
-    if (spot) this._go(['workbench', 'bike'].includes(spot) ? 0 : 1, this._spotX(spot), go, 60);
+    if (spot) this._go(['workbench', 'bike'].includes(spot) ? 0 : 1, this._spotX(spot), go, 50);
     else if (b.level !== 1) this._toGround(go);
     else go();
   }
@@ -1626,14 +2017,16 @@ class TehnikLiveCard extends HTMLElement {
     const right = b.x + b.base / 2 < bl.x;
     this._go(1, right ? bl.x - b.base * 0.78 : bl.x - b.base * 0.1, () => {
       if (this._ev !== tk) return;
-      b.dir = right ? 1 : -1; b.setState('kick'); b.lookAt(bl.x, 2000);
-      this._tmE(tk, () => { bl.v = b.dir * (200 + Math.random() * 120); b.flash('happy', 1500); this._say(rnd(SC.ball.say), 2000); }, 170);
-      this._tmE(tk, () => { b.setState('idle'); this._end(); }, 1500);
+      b.dir = right ? 1 : -1; b.lookAt(bl.x, 1800); const w = b.vd === b.dir ? 120 : 520;
+      this._tmE(tk, () => b.setState('kick'), w);
+      this._tmE(tk, () => { bl.v = b.dir * (200 + Math.random() * 120); b.flash('happy', 1500); this._say(rnd(SC.ball.say), 2000); }, w + 170);
+      this._tmE(tk, () => { b.setState('idle'); this._end(); }, w + 1900);
     }, 70);
   }
   _obj(k, el) {
     const b = this._bip, now = Date.now(), r = el.getBoundingClientRect(), sr = this.$('scene').getBoundingClientRect();
     b.lookAt(r.left - sr.left + r.width / 2, 2500, clamp((r.top - sr.top - (sr.height - b.floor - b.h * b.s)) / 30, -1.5, 1.5));
+    if (b.emote && !['clock', 'cat'].includes(k)) b.emote('look', 1700);
     const s = this._snap || {};
     if (k === 'fan') { this._fanT = now + 5000; this._lampF = !this.$('scene').classList.contains('lamp'); this._lampT = now + 60000; }
     if (k === 'tv') this._tvOn = !this._tvOn;
@@ -1652,6 +2045,7 @@ class TehnikLiveCard extends HTMLElement {
   _test(x) {
     const now = Date.now(), T = 30000;
     if (x === 'film') return this._startFilm();
+    if (x === 'move') { this._motion(); return this._status(); }
     if (x === 'shock') { this._shockCd = 0; this._trigger('shock'); }
     if (x === 'dance') this._trigger('dance');
     if (x === 'out') { this._testOut = this._testOut > now ? 0 : now + T; this._testSleep = 0; this._end(); }
@@ -1665,6 +2059,18 @@ class TehnikLiveCard extends HTMLElement {
     if (x === 'scene') { this._end(); this._runScene(rnd(this._scenes())); }
     this._status();
   }
+  /* показ механіки: іде, зупиняється, розвертається, біжить, стрибає, лізе вгору і вниз */
+  _motion() {
+    const b = this._bip; if (!b) return; this._end(); this._testSleep = this._testOut = this._tAlarm = this._tWarn = 0; this._awake = Date.now() + 60000;
+    const tk = this._event(70000), W = b.W, X = (q) => W * q - b.base / 2, ok = (f) => () => { if (this._ev === tk) f(); }, later = (f, ms) => this._tmE(tk, f, ms);
+    b.stop(); b.setProp(''); b.setState('idle');
+    const fin = ok(() => { b.flash('happy', 1600); this._say('Ось як я тепер рухаюсь! 🦿', 2600); later(() => { this._awake = 0; this._end(); this._status(); }, 2600); });
+    const down = ok(() => { this._say('А тепер униз…', 1600); this._go(1, X(0.42), fin, 52); });
+    const up = ok(() => { if (!this._home) return fin(); this._say('Лізу по щаблях', 1800); this._go(2, this._lad('up').c - HOLE - b.base / 2 - 14, ok(() => later(down, 1300)), 52); });
+    const hop = ok(() => { b.jump(); later(() => b.jump({ h: 30 }), 1000); later(up, 2300); });
+    const run = ok(() => this._go(1, X(0.3), ok(() => later(hop, 700)), 112));
+    this._go(1, X(0.24), ok(() => later(ok(() => this._go(1, X(0.76), ok(() => later(run, 900)), 46)), 500)), 50);
+  }
   /* режим зйомки: усі реакції підряд */
   _startFilm() {
     this._stopFilm(); this._card.classList.add('film');
@@ -1674,16 +2080,16 @@ class TehnikLiveCard extends HTMLElement {
       [0, () => { this._end(); this._greet('друже'); }],
       [4500, () => { this._end(); this._runScene('water'); }],
       [13000, () => { this._shockCd = 0; this._end(); this._trigger('shock'); }],
-      [21000, () => { this._end(); this._testOut = now() + 9000; }],
-      [31000, () => { this._end(); this._tWarn = now() + 8000; }],
-      [40000, () => { this._end(); this._tAlarm = now() + 15000; }],
-      [60000, () => { this._tWxI = 1; this._tWx = now() + 7000; this._end(); this._runScene('umb'); }],
-      [67500, () => { this._tWxI = 2; this._tWx = now() + 6000; this._end(); this._runScene('shiver'); }],
-      [74000, () => { this._tWx = 0; this._tXmas = now() + 12000; this._nyT = now() + 8000; this._end(); }],
-      [86000, () => { this._tXmas = 0; this._nyT = 0; this._end(); this._testSleep = now() + 14000; }],
-      [101000, () => { this._testSleep = 0; this._end(); }],
-      [108000, () => { this._end(); this._trigger('dance'); }],
-      [114000, () => this._stopFilm()],
+      [22000, () => { this._end(); this._testOut = now() + 9000; }],
+      [32000, () => { this._end(); this._tWarn = now() + 8000; }],
+      [41000, () => { this._end(); this._tAlarm = now() + 17000; }],
+      [66000, () => { this._tWxI = 1; this._tWx = now() + 7500; this._end(); this._runScene('umb'); }],
+      [74500, () => { this._tWxI = 2; this._tWx = now() + 6000; this._end(); this._runScene('shiver'); }],
+      [81000, () => { this._tWx = 0; this._tXmas = now() + 12000; this._nyT = now() + 8000; this._end(); }],
+      [93000, () => { this._tXmas = 0; this._nyT = 0; this._end(); this._testSleep = now() + 21000; }],
+      [114000, () => { this._testSleep = 0; this._end(); }],
+      [123500, () => { this._end(); this._trigger('dance'); }],
+      [132000, () => this._stopFilm()],
     ];
     seq.forEach(([at, fn]) => T(() => { fn(); this._status(); }, at));
   }
@@ -1762,12 +2168,12 @@ class TehnikLiveCard extends HTMLElement {
   _vacStep(dt) {
     const el = this.$('vac'), v = this._vac, on = this.S.pylko && this._home;
     el.classList.toggle('on', on); if (!on) return;
-    const W = this.$('scene').clientWidth, dock = this.$('dock'), dx = dock.offsetLeft - 7, a = W * 0.11 + 10, z = W * 0.89 - 32;
+    const W = this._W, dx = this._geo.dock - 7, a = W * 0.11 + 10, z = W * 0.89 - 32;
     if (v.x < 0) v.x = dx;
     const out = this.$('scene').classList.contains('out'), night = this.$('scene').classList.contains('night');
     if (out || night) v.tgt = dx;
     else { v.t -= dt; if (v.t <= 0) { v.t = 8 + Math.random() * 12; v.tgt = Math.random() < 0.3 ? dx : a + Math.random() * (z - a); } }
-    if (v.tgt != null) { const d = v.tgt - v.x; if (Math.abs(d) < 1) { v.x = v.tgt; v.tgt = null; } else { v.dir = Math.sign(d); v.x += v.dir * Math.min(Math.abs(d), 26 * dt); } }
+    if (v.tgt != null) { const d = v.tgt - v.x; if (Math.abs(d) < 1) { v.x = v.tgt; v.tgt = null; } else { v.dir = Math.sign(d); v.x += v.dir * Math.min(Math.abs(d), 26 * dt); } } v.mv = v.tgt != null ? v.dir * 26 : 0;
     el.classList.toggle('dk', Math.abs(v.x - dx) < 2);
     el.style.transform = `translateX(${v.x.toFixed(1)}px) scaleX(${v.dir})`;
   }
@@ -1775,11 +2181,11 @@ class TehnikLiveCard extends HTMLElement {
   _catStep(dt) {
     const el = this.$('cat'), c = this._cat, sc = this.$('scene'); if (!el || !sc) return;
     el.style.display = this._home ? '' : 'none'; if (!this._home) return;
-    const W = sc.clientWidth, a = W * 0.11 + 10, z = W * 0.89 - 34;
+    const W = this._W, a = W * 0.11 + 10, z = W * 0.89 - 34;
     const sleep = this._bed || (sc.classList.contains('night') && !this._film.length);
     if (sleep) {
-      const ab = this.$('abed'); el.classList.add('sl'); el.classList.remove('mv');
-      el.style.transform = `translate(${(ab.offsetLeft + ab.offsetWidth * 0.5 - 11).toFixed(1)}px,93px)`; c.x = -1; return;
+      el.classList.add('sl'); el.classList.remove('mv');
+      el.style.transform = `translate(${(this._geo.abed - 11).toFixed(1)}px,93px)`; c.x = -1; return;
     }
     el.classList.remove('sl');
     if (c.x < 0) c.x = W * 0.36;
@@ -1795,12 +2201,12 @@ class TehnikLiveCard extends HTMLElement {
     el.classList.toggle('mv', mv);
     el.style.transform = `translate(${c.x.toFixed(1)}px,216px) scaleX(${c.dir})`;
   }
-  _drawDark() {
+  _drawDark(dt) {
     const cv = this.$('dark'), sc = this.$('scene'); if (!cv || !sc) return;
-    const b = this._bip, want = this._home && ((b && b.state === 'torch') || (this._pib && this._pib.state === 'torch')) ? 1 : 0;
-    this._da += (want - this._da) * 0.06;
+    const b = this._bip, want = this._home && ((b && b.torchy) || (this._pib && this._pib.torchy)) ? 1 : 0;
+    this._da += (want - this._da) * (1 - Math.exp(-dt * 3.7));
     if (this._da < 0.01 && this._daClear) return;
-    const w = sc.clientWidth, h = sc.clientHeight, dpr = window.devicePixelRatio || 1;
+    const w = this._W || sc.clientWidth, h = 352, dpr = Math.min(2, window.devicePixelRatio || 1);
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, w, h);
     this._daClear = this._da < 0.01; if (this._daClear) return;
@@ -1811,14 +2217,12 @@ class TehnikLiveCard extends HTMLElement {
     x.moveTo(w * (0.04 + 0.0092 * 8), 124); x.lineTo(w * 0.5, 34); x.lineTo(w * (0.04 + 0.0092 * 92), 124); x.closePath();
     x.fill();
     x.globalCompositeOperation = 'source-atop';
-    const cx = b.x + b.base / 2, cy = h - b.floor - b.h * b.s * 0.5;
-    let g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(255,240,200,.25)'); g.addColorStop(1, 'rgba(255,240,200,0)');
+    let g; const lit = [b, this._pib].filter((q) => q && q.torchy);
     x.globalCompositeOperation = 'destination-out';
-    g = x.createRadialGradient(cx, cy, 6, cx, cy, 60); g.addColorStop(0, 'rgba(0,0,0,.5)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, 60, 0, 7); x.fill();
-    [b, this._pib].filter((q) => q && q.state === 'torch').forEach((b) => {
+    lit.forEach((q) => { const cx = q.cx, cy = h - q.floor - q.z - 30, r = q.climb ? 74 : 60; g = x.createRadialGradient(cx, cy, 6, cx, cy, r); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); });
+    lit.filter((q) => q.state === 'torch').forEach((b) => {
       x.globalCompositeOperation = 'destination-out';
-      const [hx, hy] = b.hand(h), R = Math.max(160, w * 0.5), a = b.dir > 0 ? -0.3 : Math.PI + 0.3;
+      const [hx, hy, a] = b.hand(h), R = Math.max(160, w * 0.5);
       g = x.createRadialGradient(hx, hy, 4, hx, hy, R); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.65, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
       x.fillStyle = g; x.beginPath(); x.moveTo(hx, hy); x.arc(hx, hy, R, a - 0.42, a + 0.42); x.closePath(); x.fill();
       x.globalCompositeOperation = 'source-over';
@@ -1830,7 +2234,7 @@ class TehnikLiveCard extends HTMLElement {
 
   _ballStep(dt) {
     const bl = this._ball, el = this.$('ball'), sc = this.$('scene'); if (!el || !sc) return;
-    const W = sc.clientWidth, a = W * 0.11 + 8, z = W * 0.89 - 20; if (bl.x < 0) bl.x = W * 0.7;
+    const W = this._W, a = W * 0.11 + 8, z = W * 0.89 - 20; if (bl.x < 0) bl.x = W * 0.7;
     if (Math.abs(bl.v) > 1) {
       bl.x += bl.v * dt; bl.v *= Math.max(0, 1 - 1.3 * dt);
       if (bl.x < a) { bl.x = a; bl.v = -bl.v * 0.7; } if (bl.x > z) { bl.x = z; bl.v = -bl.v * 0.7; }
@@ -1841,8 +2245,12 @@ class TehnikLiveCard extends HTMLElement {
 
   _loop = (t) => {
     if (!this._run) return;
-    const dt = Math.min(0.05, (t - this._last) / 1000); this._last = t;
-    const sc = this.$('scene'), paused = !this._vis && this._home;
+    /* слабкий пристрій: якщо 60 кадрів не тягне, малюємо рівно кожен другий кадр. Рух рахується за часом, тож швидкість та сама */
+    const raw = t - this._last;
+    if (this._half) { if (raw < 26) { this._raf = requestAnimationFrame(this._loop); return; } if (t > this._halfT) { this._half = false; this._slow = 0; } }
+    else if (raw > 23 && raw < 200) { this._slow = (this._slow || 0) + 1; if (this._slow > 90) { this._half = true; this._halfT = t + 120000; } } else if (this._slow) this._slow -= 1;
+    const dt = Math.min(0.1, raw / 1000); this._last = t;
+    const sc = this._sc || (this._sc = this.$('scene')), paused = !this._vis && this._home;
     if (sc.classList.contains('paused') !== paused) sc.classList.toggle('paused', paused);
     const b = this._bip;
     if (b && !paused) {
@@ -1850,7 +2258,9 @@ class TehnikLiveCard extends HTMLElement {
       if (this._lock < now && !b.climb) { const m = this._mode(); if (m !== this._cur) this._enter(m); }
       /* люк і підвал */
       if (this._home) {
-        const p = this._pib, down = b.level === 0 || (b.climb && b.floor < FLOOR[1] - 1) || (p && (p.level === 0 || (p.climb && p.floor < FLOOR[1] - 1)));
+        const p = this._pib, dn = (q) => q && (q.level === 0 || (q.climb && q.climb.lad === 'down')), down = dn(b) || dn(p);
+        b.haste = this._mode() === 'shelter'; if (p) p.haste = b.haste;
+        if (b.wait) b.wait(); if (p && p.wait) p.wait();
         this.$('hatch').classList.toggle('open', !!down);
         this.$('bas').classList.toggle('lit', !!down || this._cur === 'shelter');
       }
@@ -1868,15 +2278,15 @@ class TehnikLiveCard extends HTMLElement {
         }
       }
       /* сценки */
-      if (this._cur === 'idle' && this.S.scenes && this._lock < now && (b.level === 1 || !this._home) && !b.climb && b.target === null) {
+      if (this._cur === 'idle' && this.S.scenes && this._lock < now && (b.level === 1 || !this._home) && !b.climb && b.target === null && !b.wait) {
         this._sceneT -= dt; if (this._sceneT <= 0) { this._sceneT = 20 + Math.random() * 30; this._runScene(rnd(this._scenes())); }
       }
-      const wsp = { torch: 38, tired: 25, warn: 95 }[b.state] || 52;
+      const wsp = { torch: 30, tired: 21, warn: 100 }[b.state] || 44;
       const onGround = !this._home || b.level === 1;
-      const wander = onGround && !b.climb && ((this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && this._cur !== 'shelter') || this._walkScene > 0);
+      const wander = onGround && !b.climb && !b.wait && ((this._lock < now && !this._goingBed && ['idle', 'torch', 'tired', 'warn'].includes(b.state) && this._cur !== 'shelter') || this._walkScene > 0);
       b.update(dt, wander, this._walkScene || wsp);
       if (this._pib) this._pibStep(dt);
-      if (this._home) { this._drawDark(); this._ballStep(dt); this._vacStep(dt); this._catStep(dt); }
+      if (this._home) { this._drawDark(dt); this._ballStep(dt); this._vacStep(dt); this._catStep(dt); }
       if (this._cur === 'shelter' && this._sheltered && this.S.talk) { this._radT = (this._radT || 20) - dt; if (this._radT <= 0) { this._radT = 30 + Math.random() * 30; b.say(rnd(['📻 Слухаю новини…', 'Тут тепло і є вода. Чекаємо відбою 💙💛', 'Інтернет через Starlink є 🛰'])); } }
       this._chatter(dt);
       if (this._isNY()) { this._fireworks(dt); if (this._cur === 'idle' && this._lock < now && onGround) { const tk = this._event(5000); b.setState('dance'); this._say(L.ny, 3000); this._tmE(tk, () => { b.setState('idle'); this._end(); }, 4500); } }
